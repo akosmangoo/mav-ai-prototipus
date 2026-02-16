@@ -1,0 +1,29 @@
+<%- include('partials/header') %>
+
+<main class="container auth-container">
+    <form action="/verify-reset-code?email=<%= encodeURIComponent(locals.email || '') %>" method="POST" class="auth-form">
+        <h1>Kód megerősítése</h1>
+        <p style="text-align: center; margin-bottom: 1.5rem;">
+            Elküldtük a 6-jegyű jelszó-visszaállító kódot a terminálba.
+        </p>
+
+        <% if (error) { %>
+            <div class="alert alert-danger"><%= error %></div>
+        <% } %>
+
+        <div class_ ="form-group">
+            <label for="code">Visszaállító kód</label>
+            <input type="text" id="code" name="code" required autofocus>
+        </div>
+        
+        <div class="form-group">
+            <button type="submit" class="btn">Tovább</button>
+        </div>
+
+        <div class="form-footer">
+            <a href="/login">Vissza a bejelentkezéshez</a>
+        </div>
+    </form>
+</main>
+
+<%- include('partials/footer') %>

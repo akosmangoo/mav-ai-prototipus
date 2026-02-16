@@ -1,0 +1,121 @@
+<%# Fájl: views/heatmap.ejs (TELJES CSERE) %>
+<%- include('partials/header') %>
+
+<main class="container">
+    <header class="page-header" style="text-align: center; margin-bottom: 2rem;">
+        <h1>Késési Térkép (Adatpontok)</h1>
+        <p>A térkép azokat a pontokat mutatja, ahol a vonatok jártak.</p>
+    </header>
+
+    <div class="info-panel" style="margin-bottom: 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+        <div>
+            <label for="time-select" style="font-weight: 600; margin-right: 10px;">Megjelenített időszak:</label>
+            <select id="time-select" class="btn" style="padding: 0.6rem 1rem;">
+                <option value="1">Elmúlt 1 óra</option>
+                <option value="6">Elmúlt 6 óra</option>
+                <option value="24" selected>Elmúlt 24 óra</option>
+                <option value="168">Elmúlt 7 nap</option>
+            </select>
+        </div>
+        <div>
+            <strong>Rögzített adatpontok:</strong> <span id="data-count" style="font-weight: 600;"><%= dataCount %></span>
+        </div>
+    </div>
+    
+    <div class="legend-panel" style="margin-bottom: 1rem;">
+        <h4>Színmagyarázat (Rögzített késés)</h4>
+        <ul class="legend-list">
+            <li class="legend-item">
+                <span class="legend-color color-green"></span>
+                Pontos (0-5 perc)
+            </li>
+            <li class="legend-item">
+                <span class="legend-color color-yellow"></span>
+                Késés (5-20 perc)
+            </li>
+            <li class="legend-item">
+                <span class="legend-color color-orange"></span>
+                Jelentős késés (20-60 perc)
+            </li>
+            <li class="legend-item">
+                <span class="legend-color color-red"></span>
+                Kritikus késés (60+ perc)
+            </li>
+        </ul>
+    </div>
+    <div id="heatmap-map" style="height: 60vh; border-radius: var(--border-radius); box-shadow: var(--card-shadow); z-index: 1;"></div>
+
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. Térkép inicializálása
+    const map = L.map('heatmap-map').setView([47.0, 19.5], 8); // Mo. közepe
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // 2. Létrehozunk egy réteget a pontoknak
+    const markerLayer = L.layerGroup().addTo(map);
+
+    const timeSelect = document.getElementById('time-select');
+
+    /**
+     * Visszaadja a színt a te logikád alapján
+     */
+    function getDelayColor(delay) {
+        if (delay > 60) {
+            return '#dc3545'; // Piros (60+ perc)
+        }
+        if (delay > 20) {
+            return '#fd7e14'; // Narancs (20-60 perc)
+        }
+        if (delay > 5) { 
+            return '#ffc107'; // Világos sárga (5-20 perc)
+        }
+        return '#28a745'; // Zöld (5 perc alatt)
+    }
+
+    // 3. Adatbetöltő funkció (JAVÍTVA)
+    async function loadHeatmapData() {
+        const hours = timeSelect.value;
+        
+        try {
+            const response = await fetch(`/api/heatmap_data?hours=${hours}`);
+            if (!response.ok) {
+                throw new Error('Hálózati hiba');
+            }
+            const dataPoints = await response.json(); // Ez egy {lat, lon, delay} tömb
+            
+            // Töröljük a régi pontokat
+            markerLayer.clearLayers();
+
+            // Kirajzoljuk az új pontokat
+            dataPoints.forEach(point => {
+                const color = getDelayColor(point.delay);
+
+                L.circleMarker([point.lat, point.lon], {
+                    radius: 4, // Kisebb pontok
+                    fillColor: color,
+                    color: color,
+                    weight: 1,
+                    opacity: 1,
+                    fillOpacity: 0.7
+                }).bindPopup(`Rögzített késés: ${point.delay} perc`)
+                  .addTo(markerLayer);
+            });
+
+        } catch (error) {
+            console.error("Hiba a hőtérkép adatok betöltésekor:", error);
+        }
+    }
+
+    // 4. Eseménykezelő a lenyíló menühöz
+    timeSelect.addEventListener('change', loadHeatmapData);
+
+    // 5. Az oldal betöltésekor azonnal töltsük be az alapértelmezett (24 óra) adatot
+    loadHeatmapData();
+});
+</script>
+
+<%- include('partials/footer') %>

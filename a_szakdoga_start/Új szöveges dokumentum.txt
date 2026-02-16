@@ -1,0 +1,21 @@
+1. Lépés: A "Motor" telepítése (Node.js) 🛠️
+Ez kell ahhoz, hogy fusson a kód.
+
+Menj fel ide: nodejs.org
+
+Töltsd le az LTS verziót (bal oldali gomb, "Recommended for most users").
+
+Telepítsd fel (csak nyomogasd a Next-et, amíg kész nincs).
+
+2. lépés
+
+Szakdolgozat mappa megnyitása terminálban
+node app.js
+
+cd Desktop/Szakdolgozat
+
+npm install
+
+node app.js
+
+http://localhost:3000

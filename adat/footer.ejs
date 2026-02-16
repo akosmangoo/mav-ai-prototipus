@@ -1,0 +1,238 @@
+</div> <footer class="footer">
+    <div class="container">
+        <div class="footer-links">
+            <a href="/">Térkép</a>
+            <a href="/menetrend">Menetrend</a>
+            <a href="/adatvedelem">Adatvédelem</a>
+        </div>
+        <p style="margin-top: 1rem;">© <%= new Date().getFullYear() %> Szakdolgozat Prototípus.
+            Minden jog fenntartva.</p>
+    </div>
+</footer>
+
+<div id="chatbot-container">
+    <div id="chat-window" class="chat-window" style="display: none;">
+        <div class="chat-header">
+            <span><i class="fas fa-robot"></i> MÁV AI Asszisztens</span>
+            <button onclick="toggleChat()" style="background:none; border:none; color:white; cursor:pointer;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div id="chat-messages" class="chat-messages">
+            <div class="message bot">
+                Szia! Én egy mesterséges intelligencia vagyok. Segíthetek megtalálni egy vonatot vagy infót adni a menetrendről? (pl. "Hol jár a 2541-es vonat?")
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chatInput" placeholder="Írj ide..." autocomplete="off">
+            <button id="sendBtn" type="button"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <button id="chatbot-btn" onclick="toggleChat()" class="floating-chat-btn">
+        <i class="fas fa-comments"></i>
+    </button>
+</div>
+
+<style>
+    .floating-chat-btn {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 60px;
+        height: 60px;
+        background-color: #005696;
+        color: white;
+        border-radius: 50%;
+        border: none;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        font-size: 24px;
+        cursor: pointer;
+        z-index: 9999;
+        transition: transform 0.2s;
+    }
+    .floating-chat-btn:hover { transform: scale(1.1); }
+
+    .chat-window {
+        position: fixed;
+        bottom: 90px;
+        right: 20px;
+        width: 320px;
+        height: 450px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid #ddd;
+        font-family: sans-serif;
+    }
+
+    .chat-header {
+        background: #005696;
+        color: white;
+        padding: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: bold;
+    }
+
+    .chat-messages {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        background: #f9f9f9;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    /* Üzenet buborékok */
+    .message {
+        max-width: 80%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        line-height: 1.4;
+        word-wrap: break-word;
+    }
+    .message.bot { 
+        background: #e9ecef; 
+        align-self: flex-start; 
+        color: #333; 
+        border-bottom-left-radius: 0; 
+    }
+    .message.user { 
+        background: #005696; 
+        color: white; 
+        align-self: flex-end; 
+        border-bottom-right-radius: 0; 
+        text-align: right;
+    }
+
+    .chat-input-area {
+        padding: 10px;
+        border-top: 1px solid #eee;
+        display: flex;
+        gap: 10px;
+        background: white;
+    }
+    .chat-input-area input {
+        flex: 1;
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 20px;
+        outline: none;
+    }
+    .chat-input-area button {
+        background: #005696;
+        color: white;
+        border: none;
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .chat-input-area button:hover { background: #00447a; }
+</style>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""></script>
+
+<script src="/js/main.js"></script>
+<script src="/js/map.js"></script> 
+
+<script>
+    function toggleChat() {
+        const win = document.getElementById('chat-window');
+        win.style.display = win.style.display === 'none' ? 'flex' : 'none';
+        if (win.style.display === 'flex') {
+            setTimeout(() => document.getElementById('chatInput').focus(), 100);
+        }
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        // 1. User üzenet kiírása AZONNAL
+        addMessage(text, 'user');
+        input.value = '';
+
+        // 2. Töltésjelző
+        const loadingId = addMessage('...', 'bot');
+
+        try {
+            const res = await fetch('/api/chatbot', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await res.json();
+            
+            // 3. Töltésjelző törlése
+            const loadingMsg = document.querySelector(`[data-id="${loadingId}"]`);
+            if(loadingMsg) loadingMsg.remove();
+            
+            // 4. Válasz kiírása
+            addMessage(data.reply || "Nem értettem, kérlek próbáld újra.", 'bot');
+        } catch (error) {
+            console.error(error);
+            const loadingMsg = document.querySelector(`[data-id="${loadingId}"]`);
+            if(loadingMsg) loadingMsg.remove();
+            addMessage("Hiba történt a kommunikációban.", 'bot');
+        }
+    }
+
+    function addMessage(text, sender) {
+        const container = document.getElementById('chat-messages');
+        const div = document.createElement('div');
+        const id = Date.now() + Math.random(); // Egyedi ID
+        div.className = `message ${sender}`;
+        div.dataset.id = id;
+        div.textContent = text; // Sima szövegként, nem HTML-ként (biztonságosabb)
+        container.appendChild(div);
+        
+        // Görgetés az aljára
+        setTimeout(() => {
+            container.scrollTop = container.scrollHeight;
+        }, 10);
+        
+        return id;
+    }
+
+    // Eseménykezelők (Enter és Klikk)
+    document.addEventListener('DOMContentLoaded', () => {
+        const input = document.getElementById('chatInput');
+        const btn = document.getElementById('sendBtn');
+
+        if(input) {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault(); // EZ A LÉNYEG: Megtiltja az újratöltést!
+                    sendMessage();
+                }
+            });
+        }
+
+        if(btn) {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault(); // Ez is biztosíték
+                sendMessage();
+            });
+        }
+    });
+</script>
+
+</body>
+</html>

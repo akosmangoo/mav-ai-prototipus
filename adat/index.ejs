@@ -1,0 +1,221 @@
+<%- include('partials/header') %>
+
+<div id="mainMap" style="width: 100%; height: calc(100vh - 80px); z-index: 1;"></div>
+
+<div class="map-overlay-stats">
+    <h3><i class="fas fa-satellite-dish"></i> Élő Hálózat</h3>
+    <div class="stat-row">
+        <span>Aktív vonatok:</span>
+        <strong id="activeTrainCount">Betöltés...</strong>
+    </div>
+    <div class="stat-row">
+        <small>Adatok: GTFS Szimuláció</small>
+    </div>
+    <div id="loadingIndicator" style="display:block; color: #005696; font-weight:bold; margin-top:5px;">
+        <i class="fas fa-sync fa-spin"></i> Kapcsolódás...
+    </div>
+    
+    <div style="margin-top: 10px; border-top: 1px solid #ddd; padding-top: 5px;">
+        <div style="display:flex; align-items:center; gap:5px; font-size:0.8em;">
+            <span style="width:10px; height:10px; background:#2ecc71; border-radius:50%; display:inline-block;"></span> Pontos
+        </div>
+        <div style="display:flex; align-items:center; gap:5px; font-size:0.8em;">
+            <span style="width:10px; height:10px; background:#f1c40f; border-radius:50%; display:inline-block;"></span> 5-20p késés
+        </div>
+        <div style="display:flex; align-items:center; gap:5px; font-size:0.8em;">
+            <span style="width:10px; height:10px; background:#e74c3c; border-radius:50%; display:inline-block;"></span> 20p+ késés
+        </div>
+    </div>
+</div>
+
+<%- include('partials/footer') %>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // 1. Térkép inicializálása (Magyarország közepe)
+        const map = L.map('mainMap').setView([47.1625, 19.5033], 8);
+
+        // Alaptérkép réteg (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Marker rétegcsoport
+        const trainLayer = L.layerGroup().addTo(map);
+
+        // Belső tároló a markereknek (hogy ne töröljük le mindig, csak mozgassuk)
+        const markers = {}; 
+
+        // 2. Adatok lekérése és rajzolása
+        async function fetchTrainPositions() {
+            const indicator = document.getElementById('loadingIndicator');
+            
+            try {
+                // Lekérjük az összes vonatot a szervertől
+                const response = await fetch('/api/trains');
+                if (!response.ok) throw new Error("Hálózati hiba");
+                
+                const trains = await response.json();
+                
+                // Indikátor eltüntetése, ha sikerült
+                if(indicator) indicator.style.display = 'none';
+                document.getElementById('activeTrainCount').innerText = trains.length;
+
+                // Jelenlegi vonat ID-k gyűjtése a törléshez
+                const currentTrainIds = new Set();
+
+                trains.forEach(train => {
+                    // Adat normalizálás (biztos, ami biztos)
+                    const trainId = train.trainId || train.id;
+                    const lat = train.lat;
+                    const lon = train.lon;
+                    
+                    // Ha nincs GPS adat, kihagyjuk
+                    if (!lat || !lon) return;
+
+                    currentTrainIds.add(trainId);
+
+                    // Adatok kinyerése
+                    const name = train.line || 'Vonat';
+                    const dest = train.destination || '?';
+                    const delay = train.delay || 0;
+                    const speed = Math.round(train.speed || 0);
+                    const color = train.color || '#005696'; // Ez most már a késés alapján jön a szerverről!
+
+                    // Ikon létrehozása (színes pötty)
+                    const customIcon = L.divIcon({
+                        className: 'train-dot-icon',
+                        html: `<div style="
+                            background-color: ${color}; 
+                            width: 14px; 
+                            height: 14px; 
+                            border-radius: 50%; 
+                            border: 2px solid white; 
+                            box-shadow: 0 0 5px rgba(0,0,0,0.6);
+                            transition: all 0.5s ease;">
+                        </div>`,
+                        iconSize: [14, 14],
+                        iconAnchor: [7, 7]
+                    });
+
+                    // Popup tartalom
+                    const popupContent = `
+                        <div style="text-align:center; min-width: 150px;">
+                            <strong style="font-size:1.2em; color:${color}">${name}</strong><br>
+                            <span style="font-size:0.9em; color:#555;">➡ ${dest}</span>
+                            <hr style="margin: 5px 0; border: 0; border-top: 1px solid #eee;">
+                            
+                            <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                                <span><i class="fas fa-tachometer-alt"></i> ${speed} km/h</span>
+                                <span style="color: ${delay >= 5 ? 'red' : 'green'}; font-weight:bold;">
+                                    ${delay > 0 ? '+' + delay + ' p' : 'Pontos'}
+                                </span>
+                            </div>
+                            
+                            <a href="/vonat/${trainId}" style="
+                                display:block; 
+                                width:100%; 
+                                padding:5px 0; 
+                                background:#005696; 
+                                color:white; 
+                                text-decoration:none; 
+                                border-radius:4px; 
+                                font-size:0.9em;
+                                font-weight:bold;">
+                                Részletek
+                            </a>
+                        </div>
+                    `;
+
+                    // Ha már létezik a marker, csak mozgatjuk
+                    if (markers[trainId]) {
+                        // Sima mozgatás
+                        markers[trainId].setLatLng([lat, lon]);
+                        
+                        // Csak akkor frissítjük a popupot és ikont, ha nem nyitva van (hogy ne villogjon)
+                        // Vagy frissíthetjük mindig, a Leaflet kezeli.
+                        markers[trainId].setIcon(customIcon); 
+                        markers[trainId].setPopupContent(popupContent);
+                        
+                    } else {
+                        // Ha új, létrehozzuk
+                        const marker = L.marker([lat, lon], { icon: customIcon })
+                            .bindPopup(popupContent);
+                        
+                        marker.addTo(trainLayer);
+                        markers[trainId] = marker;
+                    }
+                });
+
+                // Töröljük azokat a vonatokat, amik már nincsenek a listában (pl. beértek)
+                Object.keys(markers).forEach(id => {
+                    if (!currentTrainIds.has(id)) {
+                        trainLayer.removeLayer(markers[id]);
+                        delete markers[id];
+                    }
+                });
+
+            } catch (error) {
+                console.error("Hiba a térkép frissítésekor:", error);
+                if(indicator) {
+                    indicator.innerText = "Hiba az adatokkal!";
+                    indicator.style.color = "red";
+                }
+            }
+        }
+
+        // Első betöltés azonnal
+        fetchTrainPositions();
+
+        // Automatikus frissítés 2 másodpercenként (Real-time élmény!)
+        setInterval(fetchTrainPositions, 2000);
+    });
+</script>
+
+<style>
+    /* CSS a térképhez és a lebegő ablakhoz */
+    body, html { margin: 0; padding: 0; overflow: hidden; }
+    
+    .map-overlay-stats {
+        position: absolute;
+        bottom: 30px;
+        left: 20px;
+        background: rgba(255, 255, 255, 0.95);
+        padding: 15px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        z-index: 1000;
+        min-width: 220px;
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .map-overlay-stats h3 {
+        margin: 0 0 10px 0;
+        font-size: 1.1rem;
+        color: #333;
+        border-bottom: 2px solid #005696;
+        padding-bottom: 8px;
+    }
+
+    .stat-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 5px;
+        font-size: 0.95rem;
+    }
+
+    /* Reszponzív igazítás mobilra */
+    @media (max-width: 600px) {
+        .map-overlay-stats {
+            bottom: 80px; 
+            left: 10px;
+            right: 10px;
+            min-width: auto;
+        }
+    }
+</style>
