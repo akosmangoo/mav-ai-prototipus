@@ -9,33 +9,31 @@
         <strong id="activeTrainCount">Betöltés...</strong>
     </div>
     <div class="stat-row">
-        <small>Adatok: GTFS Szimuláció</small>
+        <small id="overlaySourceLabel">Adatok: betöltés...</small>
     </div>
     <div id="loadingIndicator" style="display:block; color: #005696; font-weight:bold; margin-top:5px;">
         <i class="fas fa-sync fa-spin"></i> Kapcsolódás...
     </div>
     
-    <div style="margin-top: 10px; border-top: 1px solid #ddd; padding-top: 5px;">
+    <div style="margin-top: 10px; border-top: 1px solid #ddd; padding-top: 5px; display:flex; flex-direction:column; gap:3px;">
         <div style="display:flex; align-items:center; gap:5px; font-size:0.8em;">
-            <span style="width:10px; height:10px; background:#2ecc71; border-radius:50%; display:inline-block;"></span> Pontos
+            <span style="width:10px; height:10px; background:#2ecc71; border-radius:50%; display:inline-block;"></span> Pontos (&lt;5 perc)
         </div>
         <div style="display:flex; align-items:center; gap:5px; font-size:0.8em;">
-            <span style="width:10px; height:10px; background:#f1c40f; border-radius:50%; display:inline-block;"></span> 5-20p késés
+            <span style="width:10px; height:10px; background:#f1c40f; border-radius:50%; display:inline-block;"></span> 5–14 perc késés
         </div>
         <div style="display:flex; align-items:center; gap:5px; font-size:0.8em;">
-            <span style="width:10px; height:10px; background:#e74c3c; border-radius:50%; display:inline-block;"></span> 20p+ késés
+            <span style="width:10px; height:10px; background:#e67e22; border-radius:50%; display:inline-block;"></span> 15–39 perc késés
+        </div>
+        <div style="display:flex; align-items:center; gap:5px; font-size:0.8em;">
+            <span style="width:10px; height:10px; background:#e74c3c; border-radius:50%; display:inline-block;"></span> 40+ perc késés
         </div>
     </div>
 </div>
 
-<%- include('partials/footer') %>
-
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        // 1. Térkép inicializálása (Magyarország közepe)
+        // Térkép inicializálása (Magyarország közepe)
         const map = L.map('mainMap').setView([47.1625, 19.5033], 8);
 
         // Alaptérkép réteg (OpenStreetMap)
@@ -50,7 +48,7 @@
         // Belső tároló a markereknek (hogy ne töröljük le mindig, csak mozgassuk)
         const markers = {}; 
 
-        // 2. Adatok lekérése és rajzolása
+        // Adatok lekérése és rajzolása
         async function fetchTrainPositions() {
             const indicator = document.getElementById('loadingIndicator');
             
@@ -64,12 +62,18 @@
                 // Indikátor eltüntetése, ha sikerült
                 if(indicator) indicator.style.display = 'none';
                 document.getElementById('activeTrainCount').innerText = trains.length;
+                const srcEl = document.getElementById('overlaySourceLabel');
+                if (srcEl && trains.length > 0) {
+                    srcEl.textContent = trains[0].type === 'LIVE_VONATINFO'
+                        ? 'Adatok: Élő MÁV'
+                        : 'Adatok: GTFS szimuláció';
+                }
 
                 // Jelenlegi vonat ID-k gyűjtése a törléshez
                 const currentTrainIds = new Set();
 
                 trains.forEach(train => {
-                    // Adat normalizálás (biztos, ami biztos)
+                    // Adat normalizálás
                     const trainId = train.trainId || train.id;
                     const lat = train.lat;
                     const lon = train.lon;
@@ -111,12 +115,12 @@
                             
                             <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
                                 <span><i class="fas fa-tachometer-alt"></i> ${speed} km/h</span>
-                                <span style="color: ${delay >= 5 ? 'red' : 'green'}; font-weight:bold;">
+                                <span style="color: ${color}; font-weight:bold;">
                                     ${delay > 0 ? '+' + delay + ' p' : 'Pontos'}
                                 </span>
                             </div>
                             
-                            <a href="/vonat/${trainId}" style="
+                            <a href="/vonat/${encodeURIComponent(trainId)}" style="
                                 display:block; 
                                 width:100%; 
                                 padding:5px 0; 
@@ -171,7 +175,7 @@
         // Első betöltés azonnal
         fetchTrainPositions();
 
-        // Automatikus frissítés 2 másodpercenként (Real-time élmény!)
+        // Automatikus frissítés 2 másodpercenként
         setInterval(fetchTrainPositions, 2000);
     });
 </script>
@@ -219,3 +223,5 @@
         }
     }
 </style>
+
+<%- include('partials/footer') %>

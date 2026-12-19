@@ -1,14 +1,13 @@
-<%# Fájl: views/timetable.ejs %>
 <%- include('partials/header') %>
 
 <main class="container">
     <header class="page-header" style="text-align: center; margin-bottom: 3rem;">
-        <h1><i class="far fa-calendar-alt"></i> Hivatalos Menetrend</h1>
+        <h1><i class="far fa-calendar-alt"></i> Menetrend Kereső</h1>
         <p>Tervezett indulások és érkezések (GTFS) valós idejű adatokkal</p>
     </header>
 
     <div class="search-panel" style="max-width: 800px; margin: 0 auto;">
-        <div class="search-grid" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 15px; align-items: end;">
+        <div class="search-grid" >
             <div class="form-group" style="position: relative;">
                 <label>Honnan?</label>
                 <input type="text" id="fromInput" class="modern-search-input" placeholder="Induló állomás..." autocomplete="off">
@@ -59,6 +58,67 @@
 </main>
 
 <style>
+    /* Valódi .autocomplete-dropdown lebegő lista javítása */
+    .autocomplete-dropdown {
+        position: absolute !important;
+        top: calc(100% + 4px) !important;
+        left: 0 !important;
+        right: 0 !important;
+        max-height: 240px !important;
+        overflow-y: auto !important;
+        background: var(--card-bg, #1e293b) !important;
+        border: 1px solid rgba(148, 163, 184, 0.35) !important;
+        border-radius: 10px !important;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35) !important;
+        z-index: 1000 !important;
+    }
+    .autocomplete-dropdown:empty {
+        display: none !important;
+    }
+    .autocomplete-dropdown > div,
+    .autocomplete-dropdown > li {
+        padding: 10px 14px;
+        cursor: pointer;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .autocomplete-dropdown > div:hover,
+    .autocomplete-dropdown > li:hover {
+        background: rgba(59, 130, 246, 0.22);
+    }
+
+    .search-panel {
+        background: var(--card-bg, #fff);
+        padding: 24px 28px;
+        border-radius: 14px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        border: 1px solid rgba(148,163,184,0.2);
+    }
+    .search-panel label {
+        display: block;
+        font-weight: 600;
+        font-size: 0.92rem;
+        margin-bottom: 6px;
+    }
+    .search-panel .modern-search-input {
+        padding: 12px 16px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        box-shadow: none;
+        font-size: 1rem;
+    }
+    @media (max-width: 600px) {
+        .search-panel { padding: 16px; }
+    }
+    .search-grid { display: grid; grid-template-columns: 1fr 1fr minmax(120px, auto); gap: 15px; align-items: end; }
+    .search-grid .form-group { min-width: 0; }
+    @media (max-width: 768px) {
+        .search-grid { grid-template-columns: 1fr; }
+        .card-main { flex-wrap: wrap; gap: 10px; padding: 14px; }
+        .train-info { text-align: left; margin: 0; flex-basis: 100%; order: 2; }
+        .times { font-size: 1.05rem; gap: 8px; flex-wrap: wrap; }
+        .transfer-connection-bar { padding: 10px 14px; gap: 10px; }
+        .stops-table td { padding: 8px 12px; }
+    }
     .result-card { background: white; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); overflow: hidden; transition: transform 0.2s; }
     .result-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
     
@@ -87,7 +147,7 @@
 </style>
 
 <script>
-    // 1. Idő beállítása és Beállítások panel kezelése
+    // Idő beállítása és Beállítások panel kezelése
     document.addEventListener('DOMContentLoaded', () => {
         const now = new Date();
         const timeString = now.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -101,7 +161,7 @@
         });
     });
 
-    // 2. Autocomplete
+    // Autocomplete
     function setupAutocomplete(inputId, listId) {
         const input = document.getElementById(inputId);
         const list = document.getElementById(listId);
@@ -109,7 +169,7 @@
             const val = input.value;
             if (val.length < 2) { list.style.display = 'none'; return; }
             try {
-                const res = await fetch(`/api/gtfs/stops?q=${val}`);
+                const res = await fetch(`/api/gtfs/stops?q=${encodeURIComponent(val)}`);
                 const stops = await res.json();
                 list.innerHTML = '';
                 if (stops.length > 0) {
@@ -119,8 +179,8 @@
                         div.className = 'ac-item'; div.textContent = stop.stop_name;
                         div.style.padding = '10px'; div.style.cursor = 'pointer';
                         div.onclick = () => { input.value = stop.stop_name; list.style.display = 'none'; };
-                        div.onmouseover = () => div.style.backgroundColor = '#f0f0f0';
-                        div.onmouseout = () => div.style.backgroundColor = 'white';
+                        div.onmouseover = () => div.style.backgroundColor = 'rgba(54, 173, 207, 0.18)';
+                        div.onmouseout = () => div.style.backgroundColor = '';
                         list.appendChild(div);
                     });
                 }
@@ -131,13 +191,12 @@
     setupAutocomplete('fromInput', 'fromResults');
     setupAutocomplete('toInput', 'toResults');
 
-    // 3. Keresés (Paraméterekkel!)
+    // menetrend keresés
     async function searchSchedule() {
         const from = document.getElementById('fromInput').value;
         const to = document.getElementById('toInput').value;
         const time = document.getElementById('timeInput').value;
         
-        // Beállítások
         const minTransfer = document.getElementById('minTransferInput').value;
         const onlyDirect = document.getElementById('onlyDirectCheck').checked;
 
@@ -149,7 +208,6 @@
         loader.style.display = 'block';
         container.innerHTML = '';
         
-        // API hívás paraméterekkel
         try {
             const res = await fetch(`/api/gtfs/search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&time=${time}&minTransfer=${minTransfer}&onlyDirect=${onlyDirect}`);
             const results = await res.json();
@@ -173,7 +231,7 @@
 
                 const cardId = `trip-${r.trip_id}`;
                 
-                // KÉSÉS MEGJELENÍTÉSE
+                // késés badge
                 let delayHtml = '';
                 if (r.delay > 0) {
                     const color = r.delay >= 5 ? '#dc3545' : '#ffc107'; // Piros vagy Sárga
@@ -182,7 +240,7 @@
                     delayHtml = `<span style="color:#28a745; font-weight:bold; font-size:0.8em; margin-left:5px;">Pontos</span>`;
                 }
 
-                // ÁTSZÁLLÁS KEZELÉS
+                // átszállás
                 let transferAttr = "";
                 let badgeHtml = "";
                 let borderStyle = "6px solid #005696"; // Kék alapból
@@ -196,7 +254,7 @@
                         departureTransfer: r.details.departure_transfer,
                         nextTrain: r.details.next_train
                     });
-                    transferAttr = `data-transfer='${transferData}'`;
+                    transferAttr = `data-transfer='${transferData.replace(/'/g, '&#39;')}'`;
                     badgeHtml = `<span class="badge-transfer">1 átszállás</span>`;
                 }
 
@@ -221,7 +279,7 @@
                         </div>
 
                         <div class="footer-action">
-                            <a href="/vonat/${r.trip_id}"><i class="fas fa-map-marked-alt"></i> Térképes követés</a>
+                            <a href="/vonat/${encodeURIComponent(r.trip_id)}"><i class="fas fa-map-marked-alt"></i> Térképes követés</a>
                         </div>
                     </div>`;
                 container.innerHTML += html;
@@ -232,7 +290,7 @@
         }
     }
 
-    // 4. Megállók megjelenítése (Kombinált nézet)
+    // megállólista lenyitása
     async function toggleStops(tripId1, elementId, cardElement) {
         const listDiv = document.getElementById(elementId);
         const fromStation = document.getElementById('fromInput').value;
@@ -296,13 +354,13 @@
         }
     }
 
-    // Segédfüggvény: Megállók szűrése (Start -> End)
+    // megállók szűrése a két állomás között
     function filterStops(stops, startName, endName) {
         if(!stops || stops.length === 0) return [];
         let startIndex = stops.findIndex(s => s.stop_name === startName);
         let endIndex = stops.findIndex(s => s.stop_name === endName);
         
-        // Lazább keresés
+        // részleges egyezés
         if (startIndex === -1) startIndex = stops.findIndex(s => s.stop_name.includes(startName) || startName.includes(s.stop_name));
         if (endIndex === -1) endIndex = stops.findIndex(s => s.stop_name.includes(endName) || endName.includes(s.stop_name));
 
@@ -324,5 +382,6 @@
         return html;
     }
 </script>
+
 
 <%- include('partials/footer') %>

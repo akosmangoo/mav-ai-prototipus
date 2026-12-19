@@ -4,6 +4,8 @@
             <a href="/">Térkép</a>
             <a href="/menetrend">Menetrend</a>
             <a href="/adatvedelem">Adatvédelem</a>
+            <a href="/aszf">ÁSZF</a>
+            <a href="/impresszum">Impresszum</a>
         </div>
         <p style="margin-top: 1rem;">© <%= new Date().getFullYear() %> Szakdolgozat Prototípus.
             Minden jog fenntartva.</p>
@@ -13,14 +15,14 @@
 <div id="chatbot-container">
     <div id="chat-window" class="chat-window" style="display: none;">
         <div class="chat-header">
-            <span><i class="fas fa-robot"></i> MÁV AI Asszisztens</span>
+            <span><i class="fas fa-robot"></i> MÁV AI Prototípus Asszisztens</span>
             <button onclick="toggleChat()" style="background:none; border:none; color:white; cursor:pointer;">
                 <i class="fas fa-times"></i>
             </button>
         </div>
         <div id="chat-messages" class="chat-messages">
-            <div class="message bot">
-                Szia! Én egy mesterséges intelligencia vagyok. Segíthetek megtalálni egy vonatot vagy infót adni a menetrendről? (pl. "Hol jár a 2541-es vonat?")
+            <div class="message bot" id="vagonka-initial-greeting">
+                Üdvözlöm! Vagonka vagyok, a MÁV AI Prototípus asszisztense. Kérdezzen bátran vonatokról, késésekről vagy menetrendről!
             </div>
         </div>
         <div class="chat-input-area">
@@ -57,8 +59,7 @@
         position: fixed;
         bottom: 90px;
         right: 20px;
-        width: 320px;
-        height: 450px;
+        width: 320px; max-width: calc(100vw - 24px); height: 450px; max-height: 70dvh;
         background: white;
         border-radius: 12px;
         box-shadow: 0 5px 25px rgba(0,0,0,0.2);
@@ -140,6 +141,36 @@
         justify-content: center;
     }
     .chat-input-area button:hover { background: #00447a; }
+    .typing-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-style: italic;
+        opacity: 0.88;
+    }
+    .typing-dots {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+    }
+    .typing-dots span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: currentColor;
+        animation: vagonkaBounce 1.2s infinite ease-in-out both;
+    }
+    .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes vagonkaBounce {
+        0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; }
+        40% { transform: scale(1); opacity: 1; }
+    }
+    @media (max-width: 480px) {
+        .chat-window { right: 12px; left: 12px; width: auto; bottom: 82px; height: min(68dvh, 450px); }
+        .floating-chat-btn { width: 52px; height: 52px; font-size: 20px; bottom: 16px; right: 16px; }
+        #scrollTopBtn { bottom: 18px !important; left: 16px !important; }
+    }
 </style>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -149,13 +180,27 @@
     crossorigin=""></script>
 
 <script src="/js/main.js"></script>
-<script src="/js/map.js"></script> 
-
 <script>
+    let greetingLoaded = false;
+
     function toggleChat() {
         const win = document.getElementById('chat-window');
         win.style.display = win.style.display === 'none' ? 'flex' : 'none';
         if (win.style.display === 'flex') {
+            // csak a chat első megnyitásakor hívjuk le az AI üdvözlőt, ne minden oldalbetöltéskor
+            if (!greetingLoaded) {
+                greetingLoaded = true;
+                fetch('/api/chat-greeting')
+                    .then(r => r.json())
+                    .then(data => {
+                        const container = document.getElementById('chat-messages');
+                        const target = document.getElementById('vagonka-initial-greeting');
+                        if (data && data.greeting && target && container && container.children.length === 1) {
+                            target.textContent = data.greeting;
+                        }
+                    })
+                    .catch(() => {});
+            }
             setTimeout(() => document.getElementById('chatInput').focus(), 100);
         }
     }
@@ -165,12 +210,10 @@
         const text = input.value.trim();
         if (!text) return;
 
-        // 1. User üzenet kiírása AZONNAL
         addMessage(text, 'user');
         input.value = '';
 
-        // 2. Töltésjelző
-        const loadingId = addMessage('...', 'bot');
+        const loadingId = addMessage('__TYPING__', 'bot');
 
         try {
             const res = await fetch('/api/chatbot', {
@@ -180,11 +223,9 @@
             });
             const data = await res.json();
             
-            // 3. Töltésjelző törlése
             const loadingMsg = document.querySelector(`[data-id="${loadingId}"]`);
             if(loadingMsg) loadingMsg.remove();
             
-            // 4. Válasz kiírása
             addMessage(data.reply || "Nem értettem, kérlek próbáld újra.", 'bot');
         } catch (error) {
             console.error(error);
@@ -200,7 +241,11 @@
         const id = Date.now() + Math.random(); // Egyedi ID
         div.className = `message ${sender}`;
         div.dataset.id = id;
-        div.textContent = text; // Sima szövegként, nem HTML-ként (biztonságosabb)
+        if (text === '__TYPING__') {
+            div.innerHTML = '<span class="typing-indicator">🚂 Vagonka gondolkodik<span class="typing-dots"><span></span><span></span><span></span></span></span>';
+        } else {
+            div.textContent = text;
+        }
         container.appendChild(div);
         
         // Görgetés az aljára
@@ -211,7 +256,6 @@
         return id;
     }
 
-    // Eseménykezelők (Enter és Klikk)
     document.addEventListener('DOMContentLoaded', () => {
         const input = document.getElementById('chatInput');
         const btn = document.getElementById('sendBtn');
@@ -219,7 +263,7 @@
         if(input) {
             input.addEventListener('keypress', (e) => {
                 if (e.key === 'Enter') {
-                    e.preventDefault(); // EZ A LÉNYEG: Megtiltja az újratöltést!
+                    e.preventDefault();
                     sendMessage();
                 }
             });
@@ -227,12 +271,20 @@
 
         if(btn) {
             btn.addEventListener('click', (e) => {
-                e.preventDefault(); // Ez is biztosíték
+                e.preventDefault();
                 sendMessage();
             });
         }
     });
 </script>
 
+<button id="scrollTopBtn" title="Vissza az oldal tetejére" style="display:none;position:fixed;bottom:24px;left:24px;z-index:999;width:40px;height:40px;border-radius:50%;border:none;background:#005696;color:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.25);">↑</button>
+<script>
+  const topBtn = document.getElementById('scrollTopBtn');
+  window.addEventListener('scroll', () => {
+    topBtn.style.display = window.scrollY > 350 ? 'block' : 'none';
+  });
+  topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
 </body>
 </html>

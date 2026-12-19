@@ -3,7 +3,7 @@
 <main class="container">
     <header class="page-header" style="text-align: center; margin-bottom: 3rem;">
         <h1>Aktív Vonatok</h1>
-        <p>Jelenleg <%= trains.length %> vonat közlekedik a virtuális hálózaton.</p>
+        <p>Jelenleg <%= trains.length %> vonat közlekedik <span id="networkLabel">a magyar vasúthálózaton</span>.</p>
     </header>
 
     <div class="filter-bar">
@@ -15,40 +15,43 @@
         <% trains.forEach(train => { %>
             
             <% 
-                // --- ADAT MAPPING ÉS BIZTONSÁGI ELLENŐRZÉSEK ---
                 
-                // 1. Azonosítók és Nevek (GTFS vs Régi API kompatibilitás)
                 let trainId = train.trainId || train.id || 'N/A';
                 let trainName = train.line || train.trip_short_name || 'Vonat';
                 let destination = train.destination || 'Ismeretlen cél';
                 
-                // 2. Késés kezelése (Ha nincs adat, legyen 0)
                 let currentDelay = train.delay || 0;
 
-                // 3. Kereső string (biztonságos lowercase)
                 let searchString = (trainName + ' ' + trainId + ' ' + destination).toLowerCase();
 
-                // 4. Státusz szín és szöveg meghatározása
+                // késés szín
                 let statusColor = 'green';
                 let statusText = 'Pontos';
                 let badgeClass = 'badge-green';
                 
+                let extraCardStyle = '';
+                let extraBadgeStyle = '';
                 if (currentDelay >= 5 && currentDelay < 15) {
-                    statusColor = 'yellow'; // A CSS-ben a yellow osztályt használjuk
+                    statusColor = 'yellow';
                     statusText = `+${currentDelay} p`;
                     badgeClass = 'badge-yellow';
-                } else if (currentDelay >= 15) {
+                } else if (currentDelay >= 15 && currentDelay < 40) {
+                    statusColor = 'yellow';
+                    statusText = `+${currentDelay} p`;
+                    badgeClass = 'badge-yellow';
+                    extraCardStyle = 'border-left-color: #e67e22;';
+                    extraBadgeStyle = 'background-color: #e67e22; color: #fff;';
+                } else if (currentDelay >= 40) {
                     statusColor = 'red';
                     statusText = `+${currentDelay} p`;
                     badgeClass = 'badge-red';
                 }
 
-                // 5. Háttérszín a járatszámhoz (GTFS-ből jön, vagy alapértelmezett kék)
                 let bgColor = train.color ? train.color : '#005696';
                 let txtColor = train.textColor ? train.textColor : '#ffffff';
             %>
 
-            <a href="/vonat/<%= trainId %>" class="train-card status-<%= statusColor %>" data-name="<%= searchString %>">
+            <a href="/vonat/<%= encodeURIComponent(trainId) %>" class="train-card status-<%= statusColor %>" style="<%= extraCardStyle %>" data-name="<%= searchString %>">
                 
                 <div class="card-header">
                     <div style="display: flex; align-items: center; gap: 10px;">
@@ -60,7 +63,7 @@
                         </span>
                     </div>
                     
-                    <div class="delay-badge <%= badgeClass %>">
+                    <div class="delay-badge <%= badgeClass %>" style="<%= extraBadgeStyle %>">
                         <span class="live-dot"></span>
                         <%= statusText %>
                     </div>
@@ -104,7 +107,7 @@
                 const name = card.getAttribute('data-name');
                 
                 if (name && name.includes(term)) {
-                    card.style.display = 'flex'; // Eredeti display visszaállítása
+                    card.style.display = 'flex';
                     visibleCount++;
                 } else {
                     card.style.display = 'none';
@@ -118,6 +121,24 @@
             }
         });
     });
+</script>
+
+<script>
+(function () {
+    function setLabel(mode) {
+        const label = document.getElementById('networkLabel');
+        if (!label) return;
+        label.textContent = mode === 'simulated' ? 'a virtuális hálózaton' : 'a magyar vasúthálózaton';
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        const sel = document.getElementById('data-source-select');
+        if (sel) sel.addEventListener('change', () => setLabel(sel.value));
+        fetch('/api/data-source')
+            .then(r => r.json())
+            .then(s => setLabel(s.mode))
+            .catch(() => {});
+    });
+})();
 </script>
 
 <%- include('partials/footer') %>

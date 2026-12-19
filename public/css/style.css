@@ -1,8 +1,8 @@
-/* Fájl: public/css/style.css (Modernizált verzió) */
+/* Alap stílusok és sötét mód */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
 
 :root {
-    --primary-color: #36adcf; /* Mangó Szaki kékes-zöld */
+    --primary-color: #36adcf; /* alap kékeszöld szín */
     --secondary-color: #007bff; /* Élénk kék gombokhoz */
     --background-color: #F5F7FA; /* Nagyon halvány szürke háttér */
     --text-color: #333;
@@ -37,7 +37,7 @@ body {
     padding: 20px;
 }
 
-/* --- Navigációs sáv --- */
+/* Navigációs sáv */
 .navbar {
     background-color: var(--card-bg);
     color: var(--text-color);
@@ -88,7 +88,7 @@ body {
 /* Gombok (Bejelentkezés, stb.) */
 .btn {
     background-color: var(--secondary-color);
-    color: white !important; /* Fontos, hogy felülírja a .nav-menu a stílusát */
+    color: white !important;
     padding: 0.6rem 1.2rem;
     border: none;
     border-radius: var(--border-radius);
@@ -104,13 +104,12 @@ body {
 }
 
 .btn:hover {
-    background-color: #0056b3; /* Sötétebb kék hoverre */
+    background-color: #0056b3;
     transform: translateY(-2px);
     box-shadow: 0 4px 10px rgba(0, 122, 255, 0.3);
 }
 
-
-/* --- Térkép oldal --- */
+/* Térkép oldal */
 #map {
     height: 500px;
     width: 100%;
@@ -144,7 +143,7 @@ body {
     transition: all 0.2s ease;
 }
 .report-btn:hover {
-    background-color: #2a8aab; /* Sötétebb árnyalat */
+    background-color: #2a8aab;
     transform: translateY(-2px);
 }
 
@@ -152,15 +151,14 @@ body {
     margin-top: 15px;
     background-color: #f9f9f9;
     padding: 10px;
-    border-radius: 8px; /* Kisebb radius, mert ez "belül" van */
+    border-radius: 8px;
     max-height: 200px;
     overflow-y: auto;
 }
 #report-feed p { margin: 5px 0; border-bottom: 1px solid #eee; padding-bottom: 5px; }
 #report-feed p:last-child { border-bottom: none; }
 
-
-/* --- Auth Űrlapok (Bejelentkezés, Regisztráció) --- */
+/* Auth űrlapok */
 .auth-container {
     max-width: 450px;
     margin: 4rem auto;
@@ -192,7 +190,7 @@ body {
     width: 100%;
     padding: 0.8rem;
     border: 1px solid #ccc;
-    border-radius: 8px; /* Kicsit szögletesebb, mint a kártya */
+    border-radius: 8px;
     font-size: 1rem;
     font-family: 'Montserrat', sans-serif;
     transition: border-color 0.2s, box-shadow 0.2s;
@@ -224,21 +222,19 @@ body {
     text-decoration: underline;
 }
 
-/* Jelszó mutató (JAVÍTVA) */
+/* Jelszó mutató */
 .password-wrapper { 
     position: relative;
 }
 .password-wrapper input[type="password"],
 .password-wrapper input[type="text"] {
-    /* Fontos: helyet hagyunk a gombnak! */
     padding-right: 50px !important;
 }
 
 .toggle-password {
     position: absolute;
     right: 12px;
-    bottom: 10px; /* Az input aljától 10px-re */
-    
+    bottom: 10px;
     background: none;
     border: none;
     cursor: pointer;
@@ -246,9 +242,6 @@ body {
     height: 24px;
     opacity: 0.6;
     transition: opacity 0.2s ease;
-    
-    /* Középre igazítja a ???
- szöveget */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -260,13 +253,11 @@ body {
 }
 
 /* Alert dobozok */
-.alert { padding: 1rem; border-radius: var(--border-radius); margin-bottom: 1.5rem;
- border: 1px solid transparent; }
+.alert { padding: 1rem; border-radius: var(--border-radius); margin-bottom: 1.5rem; border: 1px solid transparent; }
 .alert-danger { background-color: #f8d7da; color: #721c24; border-color: #f5c6cb; }
 .alert-success { background-color: #d4edda; color: #155724; border-color: #c3e6cb; }
 
-
-/* --- Footer --- */
+/* Footer */
 .footer {
     text-align: center;
     padding: 2rem 0;
@@ -296,8 +287,7 @@ body {
     color: var(--secondary-color);
 }
 
-
-/* --- Mobil nézet (Hamburger menü) --- */
+/* Mobil nézet */
 .hamburger-button { 
     display: none;
 }
@@ -312,7 +302,7 @@ body {
     .auth-container {
         margin: 1rem auto;
         padding: 1.5rem;
-        box-shadow: none; /* Mobilon a kártya töltse ki a teret */
+        box-shadow: none;
         border-radius: 0;
     }
 
@@ -326,7 +316,7 @@ body {
         height: 100vh;
         background-color: var(--card-bg);
         flex-direction: column;
-        justify-content: center; /* Középre igazítja a linkeket */
+        justify-content: center;
         align-items: center;
         z-index: 1001;
         box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
@@ -339,7 +329,7 @@ body {
     }
 
     .nav-menu a {
-        color: var(--text-color); /* Mobil menüben is sötét a link */
+        color: var(--text-color);
         margin: 1rem 0;
         font-size: 1.2rem;
         width: 100%;
@@ -373,7 +363,6 @@ body {
         transition: all 0.3s ease;
     }
 
-    /* Hamburger gomb animáció, ha aktív */
     .hamburger-button.active .hamburger-bar:nth-child(1) {
         transform: translateY(8px) rotate(45deg);
     }
@@ -385,10 +374,7 @@ body {
     }
 }
 
-
-/* === MODERN CHATBOT STÍLUSOK (2025) === */
-
-/* 1. A lebegő gomb (Launcher) */
+/* Chatbot */
 .chat-launcher {
     position: fixed;
     bottom: 25px;
@@ -398,7 +384,7 @@ body {
     background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
     color: white;
     border: none;
-    border-radius: 50%; /* Tökéletes kör */
+    border-radius: 50%;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
     cursor: pointer;
     font-size: 1.5rem;
@@ -410,48 +396,51 @@ body {
 }
 
 .chat-launcher:hover {
-    transform: scale(1.1); /* Nagyítás hoverre */
+    transform: scale(1.1);
 }
 
-/* 2. Maga a Chat Ablak */
 .chat-widget {
     position: fixed;
-    bottom: 100px; /* A gomb fölött */
+    bottom: 100px;
     right: 25px;
     width: 380px;
-    max-width: 90vw; /* Mobilon ne lógjon ki */
+    max-width: 90vw;
     height: 500px;
     max-height: 70vh;
     background-color: #fff;
-    border-radius: 20px; /* Szép kerek sarkok */
+    border-radius: 20px;
     box-shadow: 0 12px 48px rgba(0, 0, 0, 0.15);
     display: flex;
     flex-direction: column;
     z-index: 2000;
     overflow: hidden;
-    
-    /* Animációhoz */
     opacity: 0;
     transform: translateY(20px) scale(0.95);
-    pointer-events: none; /* Hogy át lehessen kattintani rajta, ha rejtve van */
+    pointer-events: none;
     transition: all 0.3s ease-in-out;
 }
 
-/* Ha aktív, akkor megjelenik */
 .chat-widget.active {
     opacity: 1;
     transform: translateY(0) scale(1);
     pointer-events: all;
 }
 
-/* 3. Fejléc */
 .chat-header {
-    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    background-color: #005a9c;
     color: white;
-    padding: 15px 20px;
+    padding: 10px 15px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+}
+
+.chat-header h2, .chat-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
 }
 
 .header-info {
@@ -471,17 +460,11 @@ body {
     font-size: 1.2rem;
 }
 
-.chat-header h3 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-}
-
 .status-dot {
     display: inline-block;
     width: 8px;
     height: 8px;
-    background-color: #2ecc71; /* Élénk zöld */
+    background-color: #2ecc71;
     border-radius: 50%;
     margin-right: 3px;
 }
@@ -497,54 +480,48 @@ body {
 }
 .close-btn:hover { opacity: 1; }
 
-/* 4. Üzenetek listája */
 .chat-messages {
     flex: 1;
-    padding: 20px;
+    height: 300px;
+    padding: 15px;
     overflow-y: auto;
-    background-color: #f8f9fa;
+    background-color: #f9f9f9;
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
-/* Buborék stílusok */
 .message-row {
     display: flex;
     width: 100%;
 }
 
-.message-bubble {
-    padding: 12px 16px;
+.message-bubble, .message {
+    padding: 10px 14px;
+    border-radius: 18px;
     max-width: 80%;
-    line-height: 1.5;
+    line-height: 1.4;
     font-size: 0.95rem;
-    position: relative;
     word-wrap: break-word;
 }
 
-/* BOT üzenet (Bal oldalon, szürke) */
-.message-row.bot {
-    justify-content: flex-start;
-}
-.message-row.bot .message-bubble {
+.message-row.bot { justify-content: flex-start; }
+.message-row.bot .message-bubble, .message.bot {
     background-color: #e9ecef;
     color: #333;
-    border-radius: 18px 18px 18px 4px; /* Bal alsó sarok szögletes */
+    align-self: flex-start;
+    border-radius: 18px 18px 18px 4px;
 }
 
-/* USER üzenet (Jobb oldalon, kék/brand) */
-.message-row.user {
-    justify-content: flex-end;
-}
-.message-row.user .message-bubble {
+.message-row.user { justify-content: flex-end; }
+.message-row.user .message-bubble, .message.user {
     background-color: var(--secondary-color);
     color: white;
-    border-radius: 18px 18px 4px 18px; /* Jobb alsó sarok szögletes */
+    align-self: flex-end;
+    border-radius: 18px 18px 4px 18px;
     box-shadow: 0 2px 5px rgba(0,123,255,0.2);
 }
 
-/* 5. Beviteli mező */
 .chat-input-area {
     padding: 15px;
     background: white;
@@ -558,7 +535,7 @@ body {
     flex: 1;
     padding: 12px 15px;
     border: 1px solid #ddd;
-    border-radius: 25px; /* Kapszula forma */
+    border-radius: 25px;
     outline: none;
     transition: border-color 0.2s;
 }
@@ -585,89 +562,17 @@ body {
     background-color: #0056b3;
     transform: scale(1.1);
 }
-.chat-header {
-    background-color: #005a9c; /* MÁV kékhez hasonló */
-    color: white;
-    padding: 10px 15px;
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
-}
 
-.chat-header h2 {
-    margin: 0;
-    font-size: 1.1rem;
-}
-
-.chat-messages {
-    height: 300px;
-    overflow-y: auto; /* Görgethető üzenetlista */
-    padding: 15px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background-color: #f9f9f9;
-}
-
-.message {
-    padding: 10px 14px;
-    border-radius: 18px;
-    max-width: 80%;
-    line-height: 1.4;
-}
-
-.message.bot {
-    background-color: #e9e9eb;
-    color: #333;
-    align-self: flex-start; /* Balra igazítva */
-}
-
-.message.user {
-    background-color: #007bff; /* Kék szín a felhasználónak */
-    color: white;
-    align-self: flex-end; /* Jobbra igazítva */
-}
-
-.chat-input {
-    display: flex;
-    border-top: 1px solid #ccc;
-}
-
-.chat-input input {
-    flex-grow: 1;
-    border: none;
-    padding: 12px 15px;
-    font-size: 1rem;
-    outline: none;
-}
-
-.chat-input button {
-    background-color: #007bff;
-    color: white;
-    border: none;
-    padding: 0 15px;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.chat-input button:hover {
-    background-color: #0056b3;
-}
-
-
-/* === MODERN TÉRKÉP MARKER (PÖTTY) === */
-
-/* Alap pötty stílus */
+/* Térkép marker */
 .train-dot-marker {
     width: 14px !important;
     height: 14px !important;
     border-radius: 50%;
-    border: 2px solid #ffffff; /* Fehér keret a kontrasztért */
-    box-shadow: 0 2px 4px rgba(0,0,0,0.3); /* Kis árnyék a mélységért */
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
     position: relative;
 }
 
-/* Lüktető animáció (Pulse effect) */
 .train-dot-marker::after {
     content: '';
     position: absolute;
@@ -677,44 +582,32 @@ body {
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    background: inherit; /* Örökli a pötty színét */
+    background: inherit;
     opacity: 0.6;
     animation: pulse-ring 2s infinite;
-    z-index: -1; /* A pötty mögött legyen */
+    z-index: -1;
 }
 
 @keyframes pulse-ring {
-    0% {
-        width: 100%;
-        height: 100%;
-        opacity: 0.6;
-    }
-    100% {
-        width: 300%; /* 3x-osára nő */
-        height: 300%;
-        opacity: 0; /* Elhalványul */
-    }
+    0% { width: 100%; height: 100%; opacity: 0.6; }
+    100% { width: 300%; height: 300%; opacity: 0; }
 }
 
-/* === SZÍNKÓDOK (Háttérszínek) === */
-.bg-green { background-color: #2ecc71; }  /* Modern Zöld */
-.bg-yellow { background-color: #f1c40f; } /* Modern Sárga */
-.bg-orange { background-color: #e67e22; } /* Modern Narancs */
-.bg-red { background-color: #e74c3c; }    /* Modern Piros */
+.bg-green { background-color: #2ecc71; }
+.bg-yellow { background-color: #f1c40f; }
+.bg-orange { background-color: #e67e22; }
+.bg-red { background-color: #e74c3c; }
 
-/* A Leaflet div-icon alap resetelése */
 .leaflet-div-icon {
     background: transparent !important;
     border: none !important;
 }
-/* Szín-kategóriák */
 .delay-green { background-color: #28a745; }
 .delay-yellow { background-color: #ffc107; }
 .delay-orange { background-color: #fd7e14; }
 .delay-red { background-color: #dc3545; }
 
-
-/* === Stílusos Leaflet Popup === */
+/* Stílusos Leaflet Popup */
 .leaflet-popup-content-wrapper {
     border-radius: var(--border-radius);
     box-shadow: var(--card-shadow);
@@ -753,13 +646,11 @@ body {
 .train-popup-content .popup-info-list li strong {
     color: #333;
 }
-/* Késés szövegszínek */
 .delay-green-text { color: #28a745; font-weight: bold; }
 .delay-yellow-text { color: #ffc107; font-weight: bold; }
 .delay-orange-text { color: #fd7e14; font-weight: bold; }
 .delay-red-text { color: #dc3545; font-weight: bold; }
 
-/* "Részletek" gomb a popup-ban */
 .popup-details-btn {
     display: inline-block;
     width: 100%;
@@ -785,13 +676,7 @@ body {
     color: #333;
 }
 
-
-
-/* Fájl: public/css/style.css (A VÉGÉRE KELL BEMÁSOLNI) */
-
-/* ... (az összes eddigi CSS kódod) ... */
-
-/* === ÚJ: Színmagyarázat (Legenda) Stílus === */
+/* Színmagyarázat (Legenda) Stílus */
 .legend-panel {
     padding: 1rem 1.5rem;
     margin-top: 1.5rem;
@@ -799,7 +684,6 @@ body {
     border-radius: var(--border-radius);
     box-shadow: var(--card-shadow);
 }
-
 .legend-panel h4 {
     font-weight: 700;
     color: var(--primary-color);
@@ -807,13 +691,11 @@ body {
     padding-bottom: 5px;
     border-bottom: 1px solid #f0f0f0;
 }
-
 .legend-list {
     list-style: none;
     padding: 0;
     margin: 0;
 }
-
 .legend-item {
     display: flex;
     align-items: center;
@@ -821,23 +703,19 @@ body {
     font-size: 0.9rem;
     font-weight: 600;
 }
-
 .legend-color {
     width: 20px;
     height: 20px;
-    border-radius: 50%; /* Kerek forma */
+    border-radius: 50%;
     margin-right: 10px;
     border: 1px solid rgba(0,0,0,0.1);
 }
-
-/* A színek, amiket már a pontoknál is használunk */
 .color-green { background-color: #28a745; }
 .color-yellow { background-color: #ffc107; }
 .color-orange { background-color: #fd7e14; }
 .color-red { background-color: #dc3545; }
 
-
-/* === Átszállás Kalkulátor Stílusok === */
+/* Átszállás Kalkulátor Stílusok */
 .transfer-panel {
     background: #fff;
     border: 1px solid #e0e0e0;
@@ -846,19 +724,16 @@ body {
     margin-top: 2rem;
     box-shadow: 0 4px 15px rgba(0,0,0,0.05);
 }
-
 .transfer-inputs {
     display: flex;
     gap: 1rem;
     margin-bottom: 1rem;
     flex-wrap: wrap;
 }
-
 .transfer-group {
     flex: 1;
     min-width: 140px;
 }
-
 .transfer-group label {
     display: block;
     font-size: 0.85rem;
@@ -866,7 +741,6 @@ body {
     color: #555;
     margin-bottom: 5px;
 }
-
 .transfer-group input {
     width: 100%;
     padding: 10px;
@@ -874,48 +748,39 @@ body {
     border-radius: 8px;
     font-size: 1.1rem;
 }
-
 .transfer-result {
     padding: 1rem;
     border-radius: 8px;
     text-align: center;
     font-weight: bold;
-    display: none; /* Alapból rejtve */
+    display: none;
     margin-top: 1rem;
 }
-
 .transfer-safe { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
 .transfer-risk { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
 .transfer-danger { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
 
-
-
-/* === MODERN VONAT LISTA (GRID) === */
-
-/* 1. Keresőmező stílusa */
+/* Vonatlista (grid) */
 .filter-bar {
     margin-bottom: 2rem;
     position: relative;
 }
-
 .modern-search-input {
     width: 100%;
     padding: 15px 20px;
-    padding-left: 50px; /* Hely az ikonnak */
+    padding-left: 50px;
     border: none;
-    border-radius: 30px; /* Kapszula forma */
+    border-radius: 30px;
     background-color: #fff;
     box-shadow: 0 4px 15px rgba(0,0,0,0.05);
     font-size: 1.1rem;
     transition: all 0.3s ease;
 }
-
 .modern-search-input:focus {
     outline: none;
-    box-shadow: 0 8px 25px rgba(54, 173, 207, 0.15); /* Primary color shadow */
+    box-shadow: 0 8px 25px rgba(54, 173, 207, 0.15);
     transform: translateY(-2px);
 }
-
 .search-icon {
     position: absolute;
     left: 20px;
@@ -925,14 +790,12 @@ body {
     font-size: 1.2rem;
 }
 
-/* 2. Rács elrendezés (Grid) */
 .train-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); /* Reszponzív oszlopok */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 20px;
 }
 
-/* 3. Vonat Kártya */
 .train-card {
     background: #fff;
     border-radius: 16px;
@@ -941,39 +804,34 @@ body {
     transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     position: relative;
     overflow: hidden;
-    text-decoration: none; /* Link miatt */
+    text-decoration: none;
     color: inherit;
     display: flex;
     flex-direction: column;
-    border-left: 6px solid transparent; /* Késés jelző csík */
+    border-left: 6px solid transparent;
 }
-
 .train-card:hover {
     transform: translateY(-5px) scale(1.02);
     box-shadow: 0 15px 30px rgba(0,0,0,0.1);
 }
 
-/* Késés alapú szegély színek */
 .train-card.status-green { border-left-color: #2ecc71; }
 .train-card.status-yellow { border-left-color: #f1c40f; }
 .train-card.status-orange { border-left-color: #e67e22; }
 .train-card.status-red { border-left-color: #e74c3c; }
 
-/* Kártya tartalma */
 .card-header {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     margin-bottom: 10px;
 }
-
 .train-name {
     font-size: 1.2rem;
     font-weight: 700;
     color: #333;
     margin-bottom: 5px;
 }
-
 .train-id {
     font-size: 0.9rem;
     color: #888;
@@ -982,7 +840,6 @@ body {
     border-radius: 6px;
     display: inline-block;
 }
-
 .delay-badge {
     font-size: 0.85rem;
     font-weight: 700;
@@ -992,19 +849,16 @@ body {
     align-items: center;
     gap: 5px;
 }
-
-/* Badge színek */
 .badge-green { background: #e8f8f0; color: #2ecc71; }
 .badge-yellow { background: #fef9e7; color: #f1c40f; }
 .badge-orange { background: #fdf2e9; color: #e67e22; }
 .badge-red { background: #fceae8; color: #e74c3c; }
 
 .card-body {
-    margin-top: auto; /* Aljára tolja */
+    margin-top: auto;
     padding-top: 15px;
     border-top: 1px solid #f5f5f5;
 }
-
 .info-row {
     display: flex;
     align-items: center;
@@ -1013,14 +867,11 @@ body {
     font-size: 0.95rem;
     margin-bottom: 5px;
 }
-
 .info-row i {
     width: 20px;
     text-align: center;
     color: var(--primary-color);
 }
-
-/* Lüktető pont a badge-ben */
 .live-dot {
     width: 8px;
     height: 8px;
@@ -1028,24 +879,18 @@ body {
     border-radius: 50%;
     animation: blink 2s infinite;
 }
-
 @keyframes blink {
     0% { opacity: 1; }
     50% { opacity: 0.4; }
     100% { opacity: 1; }
 }
 
-
-
-
-
-/* === MENETREND TÁBLÁZAT STÍLUS === */
+/* Menetrend táblázat */
 .timetable {
     width: 100%;
     border-collapse: collapse;
     margin-top: 10px;
 }
-
 .timetable th {
     text-align: left;
     padding: 10px;
@@ -1053,23 +898,342 @@ body {
     color: #666;
     font-size: 0.9rem;
 }
-
 .timetable td {
     padding: 12px 10px;
     border-bottom: 1px solid #f0f0f0;
     font-size: 0.95rem;
 }
-
 .stop-row:last-child td {
     border-bottom: none;
 }
-
 .time-cell {
-    font-family: 'Courier New', monospace; /* Hogy a számok szépen egymás alatt legyenek */
+    font-family: 'Courier New', monospace;
     font-size: 1rem;
 }
-
 .stop-name {
     font-weight: 600;
     color: #333;
+}
+
+/* Sötét mód */
+
+.theme-toggle-btn {
+    background: #f0f5fa;
+    border: 1px solid #dce4ec;
+    color: #333;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    margin-left: 10px;
+    transition: all 0.25s ease;
+}
+.theme-toggle-btn:hover {
+    transform: scale(1.08);
+    background: #e2ecf5;
+}
+
+body.dark-mode {
+    --background-color: #0f172a;
+    --text-color: #e2e8f0;
+    --card-bg: #1e293b;
+    --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    background-color: var(--background-color);
+    color: var(--text-color);
+}
+
+body.dark-mode .theme-toggle-btn {
+    background: #334155;
+    border-color: #475569;
+    color: #f1c40f;
+}
+body.dark-mode .theme-toggle-btn:hover {
+    background: #475569;
+}
+
+/* Navbar & Footer */
+body.dark-mode .navbar,
+body.dark-mode .footer {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+body.dark-mode .nav-menu a {
+    color: #e2e8f0;
+}
+body.dark-mode .nav-menu a:not(.btn):hover {
+    background-color: #334155;
+    color: #38bdf8;
+}
+body.dark-mode .footer-links a {
+    color: #94a3b8;
+}
+body.dark-mode .footer-links a:hover {
+    color: #38bdf8;
+}
+
+/* Kártyák, Panelek, Űrlapok */
+body.dark-mode .card,
+body.dark-mode .info-panel,
+body.dark-mode .legend-panel,
+body.dark-mode .transfer-panel,
+body.dark-mode .auth-container,
+body.dark-mode .search-panel,
+body.dark-mode .result-card,
+body.dark-mode .train-card,
+body.dark-mode .detail-header,
+body.dark-mode .privacy-card,
+body.dark-mode .legal-accordion details,
+body.dark-mode .leaderboard-panel {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .gamification-panel {
+    background-color: #17253b !important;
+    border-color: #36adcf !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .privacy-header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+}
+body.dark-mode .privacy-header h1,
+body.dark-mode .route-display h1,
+body.dark-mode .train-name,
+body.dark-mode h1, 
+body.dark-mode h2, 
+body.dark-mode h3 {
+    color: #f1f5f9 !important;
+}
+body.dark-mode .privacy-header p,
+body.dark-mode .privacy-card p,
+body.dark-mode .privacy-list li,
+body.dark-mode .destination,
+body.dark-mode .info-row,
+body.dark-mode .legal-content {
+    color: #cbd5e1 !important;
+}
+
+/* Inputok, Selectek, Autocomplete */
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode .modern-search-input,
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+    border: 1px solid #475569 !important;
+}
+body.dark-mode input::placeholder {
+    color: #64748b !important;
+}
+body.dark-mode .autocomplete-dropdown,
+body.dark-mode .autocomplete-results {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #f1f5f9 !important;
+}
+body.dark-mode .ac-item:hover {
+    background-color: #334155 !important;
+}
+
+/* Táblázatok és Menetrend részletek */
+body.dark-mode .schedule-table th,
+body.dark-mode .data-table th,
+body.dark-mode .legal-accordion summary,
+body.dark-mode #settingsPanel,
+body.dark-mode .stops-list,
+body.dark-mode .footer-action,
+body.dark-mode .report-item {
+    background-color: #0f172a !important;
+    color: #cbd5e1 !important;
+    border-color: #334155 !important;
+}
+body.dark-mode .schedule-table td,
+body.dark-mode .data-table td,
+body.dark-mode .stops-table td,
+body.dark-mode .info-list li,
+body.dark-mode .leaderboard-panel li {
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+body.dark-mode .active-stop {
+    background-color: #1e3a5f !important;
+}
+body.dark-mode .times {
+    color: #f8fafc !important;
+}
+body.dark-mode .train-id {
+    background-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+body.dark-mode .next-train-header {
+    background-color: #334155 !important;
+    color: #f1f5f9 !important;
+    border-color: #475569 !important;
+}
+body.dark-mode .transfer-connection-bar {
+    background-color: #3b2f13 !important;
+    color: #fde68a !important;
+    border-color: #78350f !important;
+}
+body.dark-mode .transfer-icon-circle {
+    background-color: #1e293b !important;
+    color: #fbbf24 !important;
+    border-color: #78350f !important;
+}
+
+/* Térkép overlay és sötét csempék */
+body.dark-mode .map-overlay-stats {
+    background: rgba(30, 41, 59, 0.92) !important;
+    color: #f1f5f9 !important;
+    border-color: #475569 !important;
+}
+body.dark-mode .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+body.dark-mode .leaflet-popup-content-wrapper,
+body.dark-mode .leaflet-popup-tip {
+    background-color: #1e293b !important;
+    color: #f1f5f9 !important;
+}
+body.dark-mode .leaflet-popup-content span {
+    color: #cbd5e1 !important;
+}
+
+/* Chatbot sötét mód */
+body.dark-mode .chat-window {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+}
+body.dark-mode .chat-messages {
+    background-color: #0f172a !important;
+}
+body.dark-mode .message.bot {
+    background-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+body.dark-mode .chat-input-area {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+}
+/* Reszponzív kiegészítések */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+img, svg, iframe {
+    max-width: 100%;
+}
+
+.nav-container {
+    gap: 12px;
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 960px) {
+    .nav-menu {
+        display: none;
+        position: fixed;
+        top: 0;
+        right: -100%;
+        width: min(82vw, 320px);
+        height: 100vh;
+        height: 100dvh;
+        background-color: var(--card-bg);
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 1001;
+        box-shadow: -5px 0 15px rgba(0, 0, 0, 0.12);
+        transition: right 0.3s ease-in-out;
+        padding: 20px;
+    }
+
+    .nav-menu.active {
+        display: flex;
+        right: 0;
+    }
+
+    .nav-menu a {
+        margin: 0.5rem 0;
+        font-size: 1.1rem;
+        width: 100%;
+        text-align: center;
+    }
+
+    .nav-menu a.btn {
+        margin-left: 0;
+        width: 85%;
+    }
+
+    .hamburger-button {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        width: 30px;
+        height: 24px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 0;
+        margin-right: 0;
+        flex-shrink: 0;
+        z-index: 1002;
+    }
+
+    .hamburger-bar {
+        width: 100%;
+        height: 3px;
+        background-color: var(--primary-color);
+        border-radius: 5px;
+        transition: all 0.3s ease;
+    }
+
+    .hamburger-button.active .hamburger-bar:nth-child(1) {
+        transform: translateY(7px) rotate(45deg);
+    }
+    .hamburger-button.active .hamburger-bar:nth-child(2) {
+        opacity: 0;
+    }
+    .hamburger-button.active .hamburger-bar:nth-child(3) {
+        transform: translateY(-7px) rotate(-45deg);
+    }
+}
+
+@media (max-width: 600px) {
+    .container {
+        padding: 12px;
+    }
+
+    .auth-container {
+        width: 100%;
+        max-width: 100%;
+        margin: 0.5rem auto;
+        padding: 1.25rem;
+    }
+
+    .info-panel,
+    .legend-panel,
+    .transfer-panel {
+        padding: 1rem;
+    }
 }

@@ -1,45 +1,11 @@
-﻿// Fájl: dao/train_dao.js
 const db = require('../config/db');
-
-// --- Segédfüggvény, ami Promise-t csinál a db.run-ból ---
-function dbRun(query, params = []) {
-    return new Promise((resolve, reject) => {
-        db.run(query, params, function (err) {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(this);
-            }
-        });
-    });
-}
-// --- Segédfüggvény, ami Promise-t csinál a db.all-ból ---
-function dbAll(query, params = []) {
-    return new Promise((resolve, reject) => {
-        db.all(query, params, (err, rows) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(rows);
-            }
-        });
-    });
-}
-// --- Segédfüggvény, ami Promise-t csinál a db.get-ből ---
-function dbGet(query, params = []) {
-    return new Promise((resolve, reject) => {
-        db.get(query, params, (err, row) => {
-            if (err) reject(err); else resolve(row);
-        });
-    });
-}
-
+const { dbRun, dbAll, dbGet } = db;
 
 class TrainDAO {
 
     async initDatabase() {
         try {
-            // Tábla a (jövőbeli) AI tanító adatoknak és a hőtérképnek
+            // hőtérkép és tanító adatok tábla
             const createTrainDataTable = `
                 CREATE TABLE IF NOT EXISTS train_data (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,9 +19,9 @@ class TrainDAO {
                 )
             `;
             await dbRun(createTrainDataTable);
-            console.log("[TrainDAO] 'train_data' tábla sikeresen ellenőrizve/létrehozva.");
+            console.log("Vonatadatok tábla rendben.");
 
-            // Tábla a crowdsource bejelentéseknek
+            // utasjelentések tábla
             const createReportsTable = `
                 CREATE TABLE IF NOT EXISTS reports (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -67,7 +33,7 @@ class TrainDAO {
                 )
             `;
             await dbRun(createReportsTable);
-            console.log("[TrainDAO] 'reports' tábla sikeresen ellenőrizve/létrehozva.");
+            console.log("Bejelentések tábla rendben.");
         } catch (error) {
             console.error("Hiba az adatbázis táblák létrehozásakor:", error);
         }
@@ -100,9 +66,9 @@ class TrainDAO {
         }
     }
 
-    // Funkció a "Waze" bejelentés mentésére
+    // jelentés mentése
     async saveCrowdsourceReport(data) {
-        // Figyeljünk, hogy trainId vagy train_id jön-e a frontendről
+        // trainId vagy train_id is jöhet
         const trainId = data.trainId || data.train_id;
         const report = data.report || data.report_type;
         
@@ -119,7 +85,7 @@ class TrainDAO {
         }
     }
 
-    // Funkció a "Waze" bejelentések lekérésére
+    // elmúlt 1 óra jelentései
     async getReportsForTrain(trainId) {
         try {
             const query = `
@@ -135,18 +101,10 @@ class TrainDAO {
             return [];
         }
     }
-
-    /**
-     * Elmenti az aktuális vonatpozíciókat és késéseket a hőtérkép számára.
-     * JAVÍTVA: Kezeli az új (GTFS szimuláció) objektum struktúrát.
-     */
     async saveHistoricalData(train) {
-        // 1. lépés: Érvényesség ellenőrzése (ha undefined, kilépünk)
         if (!train) return;
 
-        // 2. lépés: Adatok kinyerése (kompatibilitás régi és új rendszer között)
-        // Az új szimulációban: train.trainId, train.lat, train.lon
-        // A régi API-ban: train.id, train.position[0], train.position[1]
+        // kompatibilitás régi és új formátummal
         
         const trainId = train.trainId || train.id;
         
@@ -161,7 +119,6 @@ class TrainDAO {
 
         const delay = train.delay !== undefined ? train.delay : (train.predictedDelay || 0);
 
-        // Ha nincs meg a pozíció vagy ID, nem tudjuk menteni
         if (!trainId || lat === undefined || lon === undefined) {
             return;
         }
@@ -181,17 +138,12 @@ class TrainDAO {
                 delay      // predicted_delay (szimulációnál ugyanaz)
             ]);
         } catch (error) {
-            console.error(`[TrainDAO] Hiba a hőtérkép adat mentésekor (vonat: ${trainId}):`, error.message);
+            console.error(`Hiba a hőtérkép adat mentésekor (vonat: ${trainId}):`, error.message);
         }
     }
-
-    /**
-     * Lekéri a hőtérkép adatait adott időintervallumra.
-     */
     async getHeatmapData(startTimeISO) {
         try {
-            // JAVÍTVA: predicted_delay helyett actual_delay-t vagy mindkettőt lekérhetjük
-            // Ha nincs startTime, az elmúlt 24 órát adjuk
+            // alapértelmezett: elmúlt 24 óra
             const timeFilter = startTimeISO || new Date(Date.now() - 24*60*60*1000).toISOString();
 
             const query = `
@@ -206,10 +158,24 @@ class TrainDAO {
             return [];
         }
     }
+    async getHistoricalData(hours = 24) {
+        try {
+            const safeHours = parseInt(hours, 10) || 24;
+            return await dbAll(
+                `SELECT latitude AS lat, longitude AS lon, COALESCE(actual_delay_minutes, 0) AS delay, train_id AS line, timestamp
+                 FROM train_data
+                 WHERE timestamp >= datetime('now', 'localtime', ?)
+                   AND latitude IS NOT NULL AND longitude IS NOT NULL
+                 ORDER BY id DESC
+                 LIMIT 2000`,
+                [`-${safeHours} hours`]
+            );
+        } catch (error) {
+            console.error('Historikus adat lekérési hiba:', error);
+            return [];
+        }
+    }
 
-    /**
-     * Visszaadja a rögzített adatok számát (meta-info).
-     */
     async getHistoricalDataCount() {
         try {
             const row = await dbGet("SELECT COUNT(*) as count FROM train_data");

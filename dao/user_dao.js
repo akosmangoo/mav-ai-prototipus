@@ -1,30 +1,11 @@
-﻿// Fájl: dao/user_dao.js (TELJES FÁJL - Gamification funkciókkal)
 const db = require('../config/db');
 const bcrypt = require('bcrypt');
+const { dbRun, dbAll, dbGet } = db;
 
-// --- Segédfüggvények (Promise-alapúvá tétel) ---
-function dbRun(query, params = []) {
-    return new Promise((resolve, reject) => {
-        db.run(query, params, function (err) {
-            if (err) reject(err); else resolve(this);
-        });
-    });
+function toLocalSqlDate(date) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
-function dbAll(query, params = []) {
-    return new Promise((resolve, reject) => {
-        db.all(query, params, (err, rows) => {
-            if (err) reject(err); else resolve(rows);
-        });
-    });
-}
-function dbGet(query, params = []) {
-    return new Promise((resolve, reject) => {
-        db.get(query, params, (err, row) => {
-            if (err) reject(err); else resolve(row);
-        });
-    });
-}
-// --- Segédfüggvények VÉGE ---
 
 class UserDAO {
 
@@ -52,7 +33,7 @@ class UserDAO {
                 expires_at TEXT NOT NULL
             )`;
             await dbRun(createTokenTable);
-            console.log("[UserDAO] 'users' és 'password_reset_tokens' táblák ellenőrizve/létrehozva.");
+            console.log("Felhasználói táblák rendben.");
         } catch (error) {
             console.error("Hiba a felhasználói táblák létrehozásakor:", error);
         }
@@ -89,17 +70,18 @@ class UserDAO {
         }
     }
 
-    async verifyUserByCode(code) {
+    async verifyUserByCode(code, email = null) {
         try {
-            const user = await dbGet('SELECT id FROM users WHERE verification_code = ?', [code]);
+            const user = email
+                ? await dbGet('SELECT id FROM users WHERE verification_code = ? AND email_address = ?', [code, email])
+                : await dbGet('SELECT id FROM users WHERE verification_code = ?', [code]);
             if (!user) {
                 return false;
             }
-            const userId = user.id;
-            await dbRun('UPDATE users SET is_verified = 1, verification_code = NULL WHERE id = ?', [userId]);
+            await dbRun('UPDATE users SET is_verified = 1, verification_code = NULL WHERE id = ?', [user.id]);
             return true;
         } catch (error) {
-            console.error("Hiba a felhasználó megerősítésekor:", error);
+            console.error('Fiók megerősítési hiba:', error);
             throw error;
         }
     }
@@ -169,21 +151,28 @@ class UserDAO {
     async createPasswordResetToken(userId, token, expiresAt) {
         try {
             const query = 'INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES (?, ?, ?)';
-            await dbRun(query, [userId, token, expiresAt.toISOString()]);
+            await dbRun(query, [userId, token, toLocalSqlDate(expiresAt)]);
             return true;
         } catch (error) {
-            console.error("Hiba a jelszó-visszaállító token létrehozásakor:", error);
+            console.error('Reset token mentési hiba:', error);
             throw error;
         }
     }
 
-    async findResetToken(token) {
+    async findResetToken(token, email = null) {
         try {
-            const query = "SELECT * FROM password_reset_tokens WHERE token = ? AND expires_at > datetime('now', 'localtime')";
-            const row = await dbGet(query, [token]);
+            const row = email
+                ? await dbGet(
+                    "SELECT t.* FROM password_reset_tokens t JOIN users u ON u.id = t.user_id WHERE t.token = ? AND u.email_address = ? AND t.expires_at > datetime('now', 'localtime')",
+                    [token, email]
+                )
+                : await dbGet(
+                    "SELECT * FROM password_reset_tokens WHERE token = ? AND expires_at > datetime('now', 'localtime')",
+                    [token]
+                );
             return row || null;
         } catch (error) {
-            console.error("Hiba a token keresésekor:", error);
+            console.error('Reset token keresési hiba:', error);
             throw error;
         }
     }
@@ -202,41 +191,53 @@ class UserDAO {
         try {
             await dbRun("UPDATE users SET last_active = datetime('now', 'localtime') WHERE id = ?", [userId]);
         } catch (error) {
-            console.error("Hiba a Last_Active frissítésekor (nem dobva tovább):", error);
+            console.error("last_active frissítési hiba:", error);
         }
     }
 
-    // --- GAMIFICATION FUNKCIÓK ---
-
-    /**
-     * Kiszámolja a felhasználó pontjait és rangját
-     */
+    // pontrendszer és rangok
     async getUserStats(userId) {
         try {
-            // Megszámoljuk, hány jelentése van a reports táblában
             const row = await dbGet('SELECT COUNT(*) as count FROM reports WHERE user_id = ?', [userId]);
             const reportCount = row ? row.count : 0;
-            
+
             // 1 jelentés = 10 pont
             const points = reportCount * 10;
-            
-            // Rang meghatározása
-            let rank = "Potyautas";
-            if (points >= 50) rank = "Kezdő Utas";
-            if (points >= 200) rank = "Sínfigyelő";
-            if (points >= 500) rank = "MÁV Szakértő";
-            if (points >= 1000) rank = "Vasútbáró";
 
-            return { points, reportCount, rank };
+            let rank = "Potyautas";
+            let nextRank = "Kezdő Utas";
+            let nextRankPoints = 50;
+            let prevRankPoints = 0;
+
+            if (points >= 50) {
+                rank = "Kezdő Utas";
+                nextRank = "Sínfigyelő";
+                nextRankPoints = 200;
+                prevRankPoints = 50;
+            }
+            if (points >= 200) {
+                rank = "Sínfigyelő";
+                nextRank = "MÁV Szakértő / Vasútbáró";
+                nextRankPoints = 1000;
+                prevRankPoints = 200;
+            }
+            if (points >= 1000) {
+                rank = "MÁV Szakértő / Vasútbáró";
+                nextRank = null;
+                nextRankPoints = null;
+                prevRankPoints = 1000;
+            }
+
+            const progress = nextRankPoints
+                ? Math.min(((points - prevRankPoints) / (nextRankPoints - prevRankPoints)) * 100, 100)
+                : 100;
+
+            return { points, reportCount, rank, nextRank, nextRankPoints, progress };
         } catch (error) {
             console.error("Hiba a statisztikák lekérésekor:", error);
-            return { points: 0, reportCount: 0, rank: "Hiba" };
+            return { points: 0, reportCount: 0, rank: "Hiba", nextRank: null, nextRankPoints: null, progress: 0 };
         }
     }
-    
-    /**
-     * Lekéri a TOP 5 felhasználót a ranglistához
-     */
     async getLeaderboard() {
         try {
             const query = `

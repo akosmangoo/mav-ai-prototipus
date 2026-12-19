@@ -1,6 +1,4 @@
-// Fájl: config/mailer.js
 const nodemailer = require('nodemailer');
-require('dotenv').config();
 const { generateVerificationEmail, generatePasswordResetEmail } = require('./emailTemplates');
 
 const transporter = nodemailer.createTransport({
@@ -9,7 +7,7 @@ const transporter = nodemailer.createTransport({
     secure: process.env.MAIL_PORT == 465,
     auth: {
         user: process.env.MAIL_USER,
-        pass: process.env.MAIL_PASS,
+        pass: process.env.MAIL_PASS
     }
 });
 
@@ -19,12 +17,12 @@ async function sendVerificationEmail(userEmail, username, code) {
         await transporter.sendMail({
             from: '"MÁV AI Prototípus" <' + process.env.MAIL_USER + '>',
             to: userEmail,
-            subject: 'Sikeres regisztráció - Erősítsd meg a fiókodat!',
+            subject: 'Sikeres regisztráció - Erősítsd meg a fiókodat',
             html: emailHtml
         });
-        console.log('[MAILER] Megerősítő e-mail sikeresen elküldve a(z) ' + userEmail + ' címre.');
+        console.log(`Megerősítő email elküldve: ${userEmail}`);
     } catch (error) {
-        console.error('[MAILER] Hiba a megerősítő e-mail küldésekor:', error);
+        console.error('Megerősítő email küldési hiba:', error);
         throw error;
     }
 }
@@ -35,17 +33,17 @@ async function sendPasswordResetEmail(userEmail, username, code) {
         await transporter.sendMail({
             from: '"MÁV AI Prototípus" <' + process.env.MAIL_USER + '>',
             to: userEmail,
-            subject: 'Jelszó-visszaállítási kód - MÁV AI Prototípus',
+            subject: 'Jelszó-visszaállítási kód',
             html: emailHtml
         });
-        console.log('[MAILER] Jelszó-visszaállító kód sikeresen elküldve a(z) ' + userEmail + ' címre.');
+        console.log(`Jelszó-visszaállító email elküldve: ${userEmail}`);
     } catch (error) {
-        console.error('[MAILER] Hiba a jelszó-visszaállító kód küldésekor:', error);
+        console.error('Jelszó-visszaállító email küldési hiba:', error);
         throw error;
     }
 }
 
-module.exports = { 
+module.exports = {
     sendVerificationEmail,
     sendPasswordResetEmail
 };

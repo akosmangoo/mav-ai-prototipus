@@ -1,0 +1,59 @@
+<%- include('../partials/header') %>
+<div class="admin-container">
+    <div class="admin-header">
+        <h1><i class="fas fa-exclamation-triangle"></i> Utasjelentések moderálása</h1>
+        <form method="POST" action="/admin/jelentesek/osszes-torles" onsubmit="return confirm('Biztosan törlöd az ÖSSZES utasjelentést az adatbázisból?');">
+            <button type="submit" class="btn-sm btn-red"><i class="fas fa-trash-alt"></i> Összes jelentés törlése</button>
+        </form>
+    </div>
+
+    <%- include('../partials/admin_nav', { activeTab: 'reports' }) %>
+
+    <% if (msg) { %><div class="alert-msg"><%= msg %></div><% } %>
+
+    <div class="admin-card">
+        <form method="GET" action="/admin/jelentesek" class="filter-bar">
+            <input type="text" name="train" value="<%= trainFilter %>" placeholder="Vonatszám / azonosító..." style="flex: 1 1 180px; min-width: 0;">
+            <input type="text" name="user" value="<%= userFilter %>" placeholder="Beküldő neve..." style="flex: 1 1 180px; min-width: 0;">
+            <button type="submit" class="btn-sm btn-blue"><i class="fas fa-filter"></i> Szűrés</button>
+            <% if (trainFilter || userFilter) { %>
+                <a href="/admin/jelentesek" class="btn-sm btn-amber">Alaphelyzet</a>
+            <% } %>
+        </form>
+
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Vonat azonosító</th>
+                        <th>Bejelentés típusa</th>
+                        <th>Felhasználó</th>
+                        <th>Időpont</th>
+                        <th>Művelet</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (reports.length === 0) { %>
+                        <tr><td colspan="6">Nincs megjeleníthető utasjelentés.</td></tr>
+                    <% } %>
+                    <% reports.forEach(r => { %>
+                        <tr>
+                            <td>#<%= r.id %></td>
+                            <td><a href="/vonat/<%= encodeURIComponent(r.train_id) %>"><strong><%= r.train_id %></strong></a></td>
+                            <td><%= r.report_type %></td>
+                            <td><%= r.username || 'Ismeretlen' %> (ID: <%= r.user_id || '-' %>)</td>
+                            <td><%= r.timestamp %></td>
+                            <td>
+                                <form method="POST" action="/admin/jelentesek/<%= r.id %>/torles" style="display:inline;">
+                                    <button type="submit" class="btn-sm btn-red"><i class="fas fa-trash"></i> Törlés</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<%- include('../partials/footer') %>

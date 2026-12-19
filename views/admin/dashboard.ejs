@@ -1,0 +1,104 @@
+<%- include('../partials/header') %>
+<div class="admin-container">
+    <div class="admin-header">
+        <h1><i class="fas fa-shield-alt"></i> Adminisztrációs felület</h1>
+        <span>Bejelentkezve: <strong><%= user.username %></strong></span>
+    </div>
+
+    <%- include('../partials/admin_nav', { activeTab: 'dashboard' }) %>
+
+    <div class="stat-grid">
+        <div class="stat-box">
+            <div class="lbl">Regisztrált felhasználók</div>
+            <div class="num"><%= stats.totalUsers %></div>
+            <div class="lbl">Ebből aktív: <%= stats.activeUsers %> | Admin: <%= stats.adminUsers %></div>
+        </div>
+        <div class="stat-box">
+            <div class="lbl">Összes utasjelentés</div>
+            <div class="num"><%= stats.totalReports %></div>
+            <div class="lbl">Mai napon: <%= stats.todayReports %></div>
+        </div>
+        <div class="stat-box">
+            <div class="lbl">Mentett vonatpozíciók</div>
+            <div class="num"><%= stats.trainRecords %></div>
+            <div class="lbl">Előzmény rekordok száma</div>
+        </div>
+        <div class="stat-box">
+            <div class="lbl">GTFS menetrendi adatok</div>
+            <div class="num"><%= stats.gtfsTrips %></div>
+            <div class="lbl">Állomások: <%= stats.gtfsStops %></div>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <h3 style="margin-top:0;">Legutóbbi utasjelentések</h3>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Vonat</th>
+                        <th>Típus</th>
+                        <th>Beküldő</th>
+                        <th>Időpont</th>
+                        <th>Művelet</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (recentReports.length === 0) { %>
+                        <tr><td colspan="6">Még nincs rögzített utasjelentés.</td></tr>
+                    <% } %>
+                    <% recentReports.forEach(r => { %>
+                        <tr>
+                            <td>#<%= r.id %></td>
+                            <td><a href="/vonat/<%= encodeURIComponent(r.train_id) %>"><strong><%= r.train_id %></strong></a></td>
+                            <td><%= r.report_type %></td>
+                            <td><%= r.username || 'Ismeretlen' %></td>
+                            <td><%= r.timestamp %></td>
+                            <td>
+                                <form method="POST" action="/admin/jelentesek/<%= r.id %>/torles" style="display:inline;" onsubmit="return confirm('Biztosan törlöd ezt a jelentést?');">
+                                    <button type="submit" class="btn-sm btn-red"><i class="fas fa-trash"></i> Törlés</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <h3 style="margin-top:0;">Legutóbb regisztrált felhasználók</h3>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Felhasználónév</th>
+                        <th>Email cím</th>
+                        <th>Regisztráció</th>
+                        <th>Állapot</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% recentUsers.forEach(u => { %>
+                        <tr>
+                            <td>#<%= u.id %></td>
+                            <td><strong><%= u.username %></strong> <% if (u.admin) { %><span class="badge badge-admin">Admin</span><% } %></td>
+                            <td><%= u.email_address %></td>
+                            <td><%= u.registration_date %></td>
+                            <td>
+                                <% if (u.is_verified) { %>
+                                    <span class="badge badge-ok">Aktív</span>
+                                <% } else { %>
+                                    <span class="badge badge-ban">Felfüggesztve / Inaktív</span>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<%- include('../partials/footer') %>

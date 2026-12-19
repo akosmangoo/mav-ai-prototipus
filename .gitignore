@@ -9,3 +9,6 @@ yarn-error.log
 # SQLite Adatbázis
 *.db
 *.db-journal
+.env
+*.bak
+*.bak_*

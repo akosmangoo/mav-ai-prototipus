@@ -1,13 +1,13 @@
 {
   "name": "szakdolgozat",
   "version": "1.0.0",
-  "description": "",
+  "description": "Vonatkövető és késésfigyelő webalkalmazás szakdolgozathoz",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Mangó Ferenc Ákos",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
@@ -16,13 +16,9 @@
     "dotenv": "^17.2.3",
     "ejs": "^3.1.10",
     "express": "^5.1.0",
-    "express-flash": "^0.0.2",
     "express-session": "^1.18.2",
-    "groq-sdk": "^0.34.0",
-    "node-fetch": "^2.7.0",
     "nodemailer": "^7.0.10",
     "socket.io": "^4.8.1",
-    "sqlite3": "^5.1.7",
-    "unzipper": "^0.12.3"
+    "sqlite3": "^5.1.7"
   }
 }

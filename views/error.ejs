@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<main class="container" style="max-width:600px;margin:80px auto;text-align:center;padding:32px;">
+    <div style="font-size:54px;font-weight:800;color:#005696;line-height:1;">Hoppá</div>
+    <h1 style="margin:16px 0 8px;"><%= typeof title !== 'undefined' ? title : 'Hiba' %></h1>
+    <p style="opacity:0.8;margin-bottom:24px;"><%= typeof message !== 'undefined' ? message : 'Valami hiba történt a kérés feldolgozása közben.' %></p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <a href="/" class="btn" style="padding:10px 20px;border-radius:8px;background:#005696;color:#fff;text-decoration:none;font-weight:600;">Főoldal</a>
+        <a href="/vonatok" class="btn" style="padding:10px 20px;border-radius:8px;background:#36adcf;color:#fff;text-decoration:none;font-weight:600;">Aktív vonatok</a>
+    </div>
+</main>
+<%- include('partials/footer') %>

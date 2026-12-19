@@ -1,2 +1,2 @@
 feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version
-MÁV,"https://www.mavcsoport.hu/","hu",20250723,20260523,20251123.M2ChangeID
+MÁV,"https://www.mavcsoport.hu/","hu",20260819,20270619,20261219.M2ChangeID

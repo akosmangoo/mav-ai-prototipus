@@ -1,20 +1,19 @@
-﻿// Fájl: app.js
 const express = require('express');
 const http = require('http');
-const { Server } = require("socket.io");
+const { Server } = require('socket.io');
 const path = require('path');
 const session = require('express-session');
-const flash = require('express-flash');
-require('dotenv').config();
-const trainService = require('./train-service'); 
+require('dotenv').config({ quiet: true });
+const trainService = require('./train-service');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
+app.set('io', io);
 
 const PORT = process.env.PORT || 3000;
 
-// 1. Session Middleware
+// session
 const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET || 'titkos-kulcs-a-szakdolgozathoz',
     resave: false,
@@ -22,28 +21,21 @@ const sessionMiddleware = session({
     cookie: { secure: false } // Https esetén true
 });
 
-// 2. Express Config
+// express alapbeállítások
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
-app.use(flash());
-app.use(sessionMiddleware); 
+app.use(sessionMiddleware);
 
-// 3. Socket.io Middleware (Session elérés a socketben)
+// session elérése socket.io-n belül is
 const wrap = middleware => (socket, next) => middleware(socket.request, {}, next);
 io.use(wrap(sessionMiddleware));
 
-// 4. Globális változók a nézetekhez (EJS)
-app.use((req, res, next) => {
-    res.locals.user = req.session.user;
-    next();
-});
-
-// 5. View Engine
+// view engine
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// 6. Adatbázis Inicializálás
+// db init
 const trainDAO = require('./dao/train_dao');
 const userDAO = require('./dao/user_dao');
 const gtfsDAO = require('./dao/gtfs_dao');
@@ -52,34 +44,49 @@ const gtfsDAO = require('./dao/gtfs_dao');
     try {
         await userDAO.initUserTables();
         await trainDAO.initDatabase();
-        await gtfsDAO.initGtfsTables(); 
-        console.log("[Adatbázis] Minden tábla és index készen áll.");
+        if (typeof gtfsDAO.initGtfsTables === 'function') await gtfsDAO.initGtfsTables(); 
+        console.log("Adatbázis inicializálva.");
     } catch (err) {
-        console.error("[Adatbázis] KRITIKUS HIBA az inicializáláskor:", err);
+        console.error("Adatbázis init hiba:", err);
     }
 })();
 
-// 7. Útvonalak (Routes)
+// routes
+const db = require('./config/db');
+app.use((req, res, next) => {
+    res.locals.user = (req.session && req.session.user) ? req.session.user : null;
+    if (!req.session || !req.session.user) return next();
+    db.get('SELECT id, username, email_address, admin, is_verified FROM users WHERE id = ?', [req.session.user.id], (err, row) => {
+        if (err) return next();
+        if (!row || !row.is_verified) {
+            return req.session.destroy(() => res.redirect('/login'));
+        }
+        req.session.user.admin = row.admin;
+        res.locals.user = req.session.user;
+        next();
+    });
+});
+app.use('/', require('./routes/admin_routes'));
 const mainRoutes = require('./routes/main_routes');
 const authRoutes = require('./routes/auth_routes');
-// A scheduleRoutes-t kivettük, mert a main_routes már tartalmazza a menetrendet!
+
 
 app.use('/', mainRoutes);
 app.use('/', authRoutes);
 
-// 8. Socket.io Logika
+// socket.io
 io.on('connection', (socket) => {
     const session = socket.request.session;
     const user = session && session.user ? session.user : null;
     
     // console.log(`[Socket.io] Csatlakozott: ${socket.id} (${user ? user.username : 'Vendég'})`);
 
-    // Szobához csatlakozás (vonat ID alapján, a részletes nézethez)
+    // csatlakozás vonat ID alapú szobához
     socket.on('joinTrainRoom', (trainId) => {
         if (trainId) socket.join(trainId);
     });
 
-    // Közösségi jelentés fogadása (Waze funkció)
+    // közösségi jelentés fogadása
     socket.on('crowdsourceReport', async (data) => { 
         if (!user) return; // Csak bejelentkezve
 
@@ -107,50 +114,41 @@ io.on('connection', (socket) => {
     });
 });
 
-// --- SZIMULÁCIÓS LOOP (A Rendszer Szíve) ---
-// Ez futtatja a vonatmozgatást és az adatmentést
+// szimulációs ciklus
 let heatmapCounter = 0;
 
 async function simulationLoop() {
     try {
-        // 1. Vonatok újraszámolása (GTFS alapján)
-        // Ezt gyakran hívjuk (2 mp), hogy a vonatok folyamatosan mozogjanak
         const trains = await trainService.fetchTrainData();
 
-        // 2. Adatok küldése a klienseknek (Socket.io)
-        if (trains.length > 0) {
-            io.emit('allTrainsUpdate', trains);
-        }
+        io.emit('allTrainsUpdate', trains);
 
-        // 3. Hőtérkép adatmentés (Ritkábban!)
-        // Csak minden 30. alkalommal mentünk (kb. percenként), hogy ne terheljük túl az adatbázist
+        // hőtérkép mentés kb. percenként
         heatmapCounter++;
         if (heatmapCounter >= 30) {
             heatmapCounter = 0;
-            // Véletlenszerű mintavétel a mentéshez (nem mentjük mind a 300 vonatot percenként)
-            trains.forEach(train => {
-                // Csak akkor mentjük, ha késik (spórolás a hellyel), vagy 10% eséllyel amúgy is
+            // sorban mentjük, hogy ne ütközzenek az sqlite írások (SQLITE_BUSY)
+            for (const train of trains) {
                 if (train.delay > 5 || Math.random() > 0.9) {
-                    trainDAO.saveHistoricalData(train);
+                    await trainDAO.saveHistoricalData(train);
                 }
-            });
-            // console.log("[Adatbázis] Hőtérkép adatok mentve.");
+            }
         }
 
     } catch (error) {
         console.error("Hiba a szimulációs ciklusban:", error);
     }
 
-    // Újrahívás 2 másodperc múlva
     setTimeout(simulationLoop, 2000);
 }
 
-// Szerver indítása
+// szerver indítás
+
+app.use((req, res) => { res.status(404).render('404', { title: 'Az oldal nem található - MÁV AI Prototípus' }); });
 server.listen(PORT, async () => {
-    console.log(`\n==================================================`);
-    console.log(`🚀 SZERVER FUT: http://localhost:${PORT}`);
-    console.log(`==================================================\n`);
     
-    // Szimuláció indítása
+    console.log(`Szerver elindult: http://localhost:${PORT}`);
+    
+    
     simulationLoop();
 });

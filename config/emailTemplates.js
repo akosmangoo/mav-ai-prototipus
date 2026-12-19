@@ -1,4 +1,3 @@
-﻿// Fájl: config/emailTemplates.js (JAVÍTOTT)
 const brandColor = '#36adcf';
 
 const emailWrapper = (title, content) => {
@@ -13,7 +12,7 @@ const emailWrapper = (title, content) => {
         .header { text-align: center; padding-bottom: 20px; border-bottom: 1px solid #eeeeee; }
         .content { padding: 20px 0; font-size: 16px; line-height: 1.6; color: #333333; }
         .content h1 { color: ${brandColor}; }
-        .code { text-align:center; letter-spacing: 5px; background-color:#f0f0f0; padding: 15px; border-radius: 8px; font-size: 24px; font-weight: bold; }
+        .code { text-align: center; letter-spacing: 5px; background-color: #f0f0f0; padding: 15px; border-radius: 8px; font-size: 24px; font-weight: bold; }
         .footer { text-align: center; font-size: 12px; color: #888888; padding-top: 20px; border-top: 1px solid #eeeeee; }
         a { color: ${brandColor}; }
     </style>
@@ -21,14 +20,14 @@ const emailWrapper = (title, content) => {
 <body>
     <div class="container">
         <div class="header">
-            <a href="https://localhost:3000" target="_blank" style="font-size: 28px; font-weight: 700; font-family: 'Montserrat', Arial, sans-serif; color: ${brandColor}; text-decoration: none;">
+            <a href="http://localhost:3000" target="_blank" style="font-size: 28px; font-weight: 700; color: ${brandColor}; text-decoration: none;">
                 MÁV AI Prototípus
             </a>
         </div>
         <div class="content">${content}</div>
         <div class="footer">
-            <p>© ${new Date().getFullYear()} MÁV AI Prototípus. Minden jog fenntartva.</p>
-            <p>Ez egy automatikus email, kérjük, ne válaszolj rá.</p>
+            <p>© ${new Date().getFullYear()} MÁV AI Prototípus - szakdolgozat projekt.</p>
+            <p>Automatikus üzenet, ne válaszolj rá.</p>
         </div>
     </div>
 </body>
@@ -38,25 +37,25 @@ const emailWrapper = (title, content) => {
 
 const generateVerificationEmail = (username, code) => {
     const content = `
-        <h1>Már majdnem kész!</h1>
+        <h1>Már majdnem kész</h1>
         <p>Szia ${username}!</p>
-        <p>Köszönjük, hogy regisztráltál a MÁV AI Prototípus oldalán. A fiókod aktiválásához add meg az alábbi 6-jegyű kódot a weboldalon.</p>
-        <p>A kód 1 órán keresztül érvényes.</p>
+        <p>A fiókod aktiválásához írd be az alábbi 6 jegyű kódot az oldalon.</p>
+        <p>A kód 1 óráig érvényes.</p>
         <h2 class="code">${code}</h2>
-        <p>Üdvözlettel,<br>A Fejlesztő Csapat</p>
+        <p>Üdv,<br>Mangó Ferenc Ákos</p>
     `;
-    return emailWrapper('Fiók Megerősítése', content);
+    return emailWrapper('Fiók megerősítése', content);
 };
 
 const generatePasswordResetEmail = (username, code) => {
     const content = `
-        <h1>Jelszó-visszaállítási Kérelem</h1>
+        <h1>Jelszó-visszaállítás</h1>
         <p>Szia ${username}!</p>
-        <p>Kérelmet kaptunk a fiókod jelsavának visszaállítására. A folytatáshoz add meg az alábbi 6-jegyű kódot a weboldalon.</p>
-        <p>A kód 1 órán keresztül érvényes.</p>
+        <p>Kérelmet kaptunk a fiókod jelszavának visszaállítására. Add meg az alábbi 6 jegyű kódot az oldalon.</p>
+        <p>A kód 1 óráig érvényes.</p>
         <h2 class="code">${code}</h2>
-        <p>Ha nem te kérted a jelszó-visszaállítást, egyszerűen hagyd figyelmen kívül ezt az e-mailt.</p>
-        <p>Üdvözlettel,<br>A Fejlesztő Csapat</p>
+        <p>Ha nem te kérted, hagyd figyelmen kívül ezt a levelet.</p>
+        <p>Üdv,<br>Mangó Ferenc Ákos</p>
     `;
     return emailWrapper('Jelszó-visszaállítás', content);
 };

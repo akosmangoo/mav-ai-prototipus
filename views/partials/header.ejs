@@ -4,31 +4,273 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
     <title><%= locals.title || 'Intelligens Vonatkövető' %></title>
-    <meta name="description" content="<%= locals.description || 'Valós idejű MÁV vonatkövetés és AI-alapú késés predikció.' %>">
+    <meta name="description" content="<%= locals.description || 'Valós idejű és GTFS-alapú MÁV vonatkövető, késésfigyelő és utasjelentő rendszer.' %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <style>
+        .data-source-switcher {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            color: var(--text-color, #1e293b);
+            margin-left: 12px;
+        }
+        .data-source-switcher select {
+            background: transparent;
+            color: var(--text-color, #1e293b);
+            border: none;
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+            outline: none;
+        }
+        .data-source-switcher select option {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+        .source-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            background: #22c55e;
+            box-shadow: 0 0 6px #22c55e;
+        }
+        .source-dot.simulated {
+            background: #facc15;
+            box-shadow: 0 0 6px #facc15;
+        }
+        .source-dot.loading {
+            background: #38bdf8;
+            box-shadow: 0 0 8px #38bdf8;
+            animation: pulseDot 1s infinite alternate;
+        }
+        @keyframes pulseDot {
+            from { opacity: 0.4; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1.2); }
+        }
+        .mav-status-banner {
+            display: none;
+            padding: 10px 18px;
+            text-align: center;
+            font-size: 0.92rem;
+            font-weight: 500;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            z-index: 999;
+        }
+        .mav-status-banner.loading {
+            display: flex;
+            background: #0284c7;
+            color: #fff;
+        }
+        .mav-status-banner.fallback {
+            display: flex;
+            background: #fef3c7;
+            color: #92400e;
+            border-bottom: 1px solid #f59e0b;
+        }
+        body.dark-mode .mav-status-banner.fallback {
+            background: #451a03;
+            color: #fde68a;
+            border-bottom: 1px solid #b45309;
+        }
+        .banner-btn {
+            padding: 4px 12px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        .banner-btn-primary { background: #d97706; color: #fff; }
+        .banner-btn-secondary { background: rgba(0,0,0,0.12); color: inherit; }
+        .nav-brand-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+        @media (max-width: 600px) {
+            .data-source-switcher { margin-left: 0; font-size: 0.78rem; padding: 3px 8px; }
+            .data-source-switcher select { font-size: 0.78rem; }
+        }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="shortcut icon" href="/favicon.svg">
 </head>
 <body>
+    <script>
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
     <div class="page-wrapper">
     <nav class="navbar">
         <div class="nav-container">
-            <a href="/" class="nav-logo">MÁV AI Prototípus</a>
+            <div class="nav-brand-group">
+                <a href="/" class="nav-logo">MÁV AI Prototípus</a>
+                <div class="data-source-switcher" id="source-badge" title="Adatforrás kiválasztása">
+                    <span class="source-dot loading" id="source-dot"></span>
+                    <span style="opacity: 0.85;">Forrás:</span>
+                    <select id="data-source-select" aria-label="Adatforrás kiválasztása">
+                        <option value="live" selected>Valós élő (MÁV)</option>
+                        <option value="simulated">Szimulált (GTFS)</option>
+                    </select>
+                </div>
+            </div>
             <button class="hamburger-button" aria-label="Menü megnyitása/bezárása">
                  <span class="hamburger-bar"></span><span class="hamburger-bar"></span><span class="hamburger-bar"></span>
             </button>
             <div class="nav-menu">
                 <a href="/">Térkép</a>
                 <a href="/vonatok">Vonatok</a>
-                <a href="/menetrend">Menetrend</a> 
+                <a href="/menetrend">Menetrend</a>
                  <% if (user) { %>
                     <a href="/heatmap">Késési Térkép</a>
                     <a href="/profil">Profilom</a>
+                    <% if (user.admin) { %><a href="/admin">Admin</a><% } %>
                     <a href="/logout" class="btn">Kijelentkezés</a>
                 <% } else { %>
                     <a href="/login" class="btn">Bejelentkezés</a>
                      <a href="/register">Regisztráció</a>
                 <% } %>
+                <button id="theme-toggle" class="theme-toggle-btn" title="Sötét / Világos mód váltása" aria-label="Téma váltása">
+                    <i class="fas fa-moon"></i>
+                </button>
             </div>
         </div>
     </nav>
+
+    <div id="mav-status-banner" class="mav-status-banner loading">
+        <span id="mav-banner-text"><i class="fas fa-spinner fa-spin"></i> Élő MÁV vonatadatok betöltése (legfeljebb 10 mp)...</span>
+        <div id="mav-banner-actions" style="display:none; gap:8px;">
+            <button type="button" class="banner-btn banner-btn-primary" id="btn-switch-local">Átlépés lokál generáltra (GTFS)</button>
+            <button type="button" class="banner-btn banner-btn-secondary" id="btn-dismiss-banner">Bezárás</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const select = document.getElementById('data-source-select');
+            const dot = document.getElementById('source-dot');
+            const badge = document.getElementById('source-badge');
+            const banner = document.getElementById('mav-status-banner');
+            const bannerText = document.getElementById('mav-banner-text');
+            const bannerActions = document.getElementById('mav-banner-actions');
+            let fallbackDismissed = false;
+
+            function showLoadingBanner() {
+                banner.className = 'mav-status-banner loading';
+                bannerText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Élő MÁV vonatadatok betöltése (legfeljebb 10 mp)...';
+                bannerActions.style.display = 'none';
+            }
+
+            function updateBadgeUI(status) {
+                if (!status) return;
+                select.value = status.mode;
+                dot.classList.remove('simulated', 'loading');
+
+                if (status.loading) {
+                    dot.classList.add('loading');
+                    showLoadingBanner();
+                    return;
+                }
+
+                if (status.mode === 'live') {
+                    if (status.fallbackTriggered && !fallbackDismissed) {
+                        dot.classList.add('simulated');
+                        banner.className = 'mav-status-banner fallback';
+                        bannerText.innerHTML = 'A MÁV szervere 10 másodpercen belül nem válaszolt, ezért elindult a helyi GTFS szimuláció.';
+                        bannerActions.style.display = 'inline-flex';
+                    } else {
+                        banner.className = 'mav-status-banner';
+                        badge.title = `Valós élő MÁV adatforrás aktív (${status.count} vonat)`;
+                    }
+                } else {
+                    dot.classList.add('simulated');
+                    banner.className = 'mav-status-banner';
+                    badge.title = `Lokálisan generált GTFS menetrendi és szimulált késési adatok (${status.count} vonat)`;
+                }
+            }
+
+            async function switchSource(mode) {
+                fallbackDismissed = false;
+                select.disabled = true;
+                if (mode === 'live') showLoadingBanner();
+                try {
+                    const res = await fetch('/api/data-source', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ mode })
+                    });
+                    const status = await res.json();
+                    updateBadgeUI(status);
+                    if (window.location.pathname === '/vonatok') {
+                        window.location.reload();
+                    }
+                } catch (e) {
+                    console.error('Adatforrás váltási hiba:', e);
+                } finally {
+                    select.disabled = false;
+                }
+            }
+
+            fetch('/api/data-source')
+                .then(r => r.json())
+                .then(status => {
+                    if (status.loading) {
+                        showLoadingBanner();
+                        setTimeout(() => {
+                            fetch('/api/data-source').then(r => r.json()).then(updateBadgeUI).catch(() => {});
+                        }, 2500);
+                    } else {
+                        updateBadgeUI(status);
+                    }
+                })
+                .catch(() => {});
+
+            select.addEventListener('change', function() {
+                switchSource(this.value);
+            });
+
+            document.getElementById('btn-switch-local').addEventListener('click', function() {
+                fallbackDismissed = true;
+                banner.className = 'mav-status-banner';
+                switchSource('simulated');
+            });
+
+            document.getElementById('btn-dismiss-banner').addEventListener('click', function() {
+                fallbackDismissed = true;
+                banner.className = 'mav-status-banner';
+            });
+
+            window.addEventListener('load', function() {
+                if (typeof io === 'function') {
+                    const s = io();
+                    s.on('dataSourceChanged', updateBadgeUI);
+                }
+            });
+        })();
+    </script>
+<style>
+  .nav-links a.active-page, .navbar a.active-page {
+    color: #38bdf8 !important;
+    border-bottom: 2px solid #38bdf8;
+    padding-bottom: 3px;
+  }
+</style>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const path = window.location.pathname;
+    document.querySelectorAll('nav a, .navbar a').forEach(a => {
+      const href = a.getAttribute('href');
+      if (href === path || (href !== '/' && path.startsWith(href))) {
+        a.classList.add('active-page');
+      }
+    });
+  });
+</script>

@@ -1,0 +1,98 @@
+<%- include('../partials/header') %>
+<div class="admin-container">
+    <div class="admin-header">
+        <h1><i class="fas fa-users-cog"></i> Felhasználók kezelése</h1>
+        <a href="/admin" class="btn-sm btn-blue"><i class="fas fa-arrow-left"></i> Vissza az áttekintéshez</a>
+    </div>
+
+    <%- include('../partials/admin_nav', { activeTab: 'users' }) %>
+
+    <% if (msg) { %><div class="alert-msg"><%= msg %></div><% } %>
+    <% if (err) { %><div class="alert-msg alert-err"><%= err %></div><% } %>
+
+    <div class="admin-card">
+        <form method="GET" action="/admin/felhasznalok" class="filter-bar">
+            <input type="text" name="q" value="<%= search %>" placeholder="Keresés név vagy email alapján..." style="flex: 1 1 200px; min-width: 0;">
+            <select name="status">
+                <option value="all" <%= status === 'all' ? 'selected' : '' %>>Minden fiók</option>
+                <option value="active" <%= status === 'active' ? 'selected' : '' %>>Csak aktívak</option>
+                <option value="inactive" <%= status === 'inactive' ? 'selected' : '' %>>Felfüggesztett / Nem hitelesített</option>
+                <option value="admin" <%= status === 'admin' ? 'selected' : '' %>>Csak adminok</option>
+            </select>
+            <button type="submit" class="btn-sm btn-blue"><i class="fas fa-search"></i> Szűrés</button>
+            <% if (search || status !== 'all') { %>
+                <a href="/admin/felhasznalok" class="btn-sm btn-amber">Szűrő törlése</a>
+            <% } %>
+        </form>
+
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Felhasználó</th>
+                        <th>Email cím</th>
+                        <th>Jelentések</th>
+                        <th>Regisztrált</th>
+                        <th>Státusz</th>
+                        <th>Műveletek</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (users.length === 0) { %>
+                        <tr><td colspan="7">Nincs a szűrésnek megfelelő felhasználó.</td></tr>
+                    <% } %>
+                    <% users.forEach(u => { %>
+                        <tr>
+                            <td>#<%= u.id %></td>
+                            <td>
+                                <strong><%= u.username %></strong>
+                                <% if (u.admin) { %><span class="badge badge-admin">Admin</span><% } %>
+                            </td>
+                            <td><%= u.email_address %></td>
+                            <td><%= u.report_count %> db</td>
+                            <td><%= u.registration_date %></td>
+                            <td>
+                                <% if (u.is_verified) { %>
+                                    <span class="badge badge-ok">Aktív</span>
+                                <% } else { %>
+                                    <span class="badge badge-ban">Tiltva / Inaktív</span>
+                                <% } %>
+                            </td>
+                            <td style="white-space:nowrap;">
+                                <% if (u.id !== user.id) { %>
+                                    <form method="POST" action="/admin/felhasznalok/<%= u.id %>/statusz" style="display:inline;">
+                                        <% if (u.is_verified) { %>
+                                            <button type="submit" class="btn-sm btn-amber" title="Azonnali kiléptetés és tiltás">
+                                                <i class="fas fa-user-slash"></i> Kidobás / Tiltás
+                                            </button>
+                                        <% } else { %>
+                                            <button type="submit" class="btn-sm btn-green" title="Fiók engedélyezése">
+                                                <i class="fas fa-user-check"></i> Aktiválás
+                                            </button>
+                                        <% } %>
+                                    </form>
+
+                                    <form method="POST" action="/admin/felhasznalok/<%= u.id %>/admin" style="display:inline;">
+                                        <button type="submit" class="btn-sm btn-blue">
+                                            <i class="fas fa-user-shield"></i> <%= u.admin ? 'Admin elvétele' : 'Adminná tétel' %>
+                                        </button>
+                                    </form>
+
+                                    <form method="POST" action="/admin/felhasznalok/<%= u.id %>/torles" style="display:inline;" onsubmit="return confirm('Biztosan véglegesen törlöd <%= u.username %> fiókját és jelentéseit?');">
+                                        <button type="submit" class="btn-sm btn-red">
+                                            <i class="fas fa-trash"></i> Törlés
+                                        </button>
+                                    </form>
+                                <% } else { %>
+                                    <span style="opacity:0.7; font-size:0.85rem;">(Saját fiók)</span>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<%- include('../partials/footer') %>

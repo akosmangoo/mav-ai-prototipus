@@ -1,0 +1,35 @@
+<%- include('partials/header') %>
+
+<div class="container">
+    <div class="privacy-header" style="padding: 2rem; border-radius: 16px; margin-bottom: 1.5rem; background: linear-gradient(135deg, #005696 0%, #36adcf 100%); color: white;">
+        <h1><i class="fas fa-user-shield"></i> Adatvédelmi tájékoztató</h1>
+        <p style="margin-top: 0.5rem; opacity: 0.9;">A MÁV AI Prototípus adatkezelési tájékoztatója</p>
+    </div>
+
+    <div class="privacy-card card" style="padding: 2rem; border-radius: 16px; margin-bottom: 1.5rem;">
+        <h3>1. Az adatkezelő adatai</h3>
+        <p style="margin-top: 0.5rem;">Ez a webalkalmazás szakdolgozati prototípusként készült a Szegedi Tudományegyetem Informatikai Intézetében.</p>
+        <ul class="privacy-list" style="margin-top: 0.75rem; padding-left: 1.5rem; line-height: 1.8;">
+            <li><strong>Fejlesztő:</strong> Mangó Ferenc Ákos (gazdaságinformatikus BSc hallgató)</li>
+            <li><strong>Témavezető:</strong> Dr. Bilicki Vilmos, egyetemi adjunktus</li>
+            <li><strong>Adattárolás helye:</strong> Lokális SQLite adatbázis (<code>szakdolgozat.db</code>)</li>
+        </ul>
+    </div>
+
+    <div class="privacy-card card" style="padding: 2rem; border-radius: 16px; margin-bottom: 1.5rem;">
+        <h3>2. Kezelt adatok köre és célja</h3>
+        <ul class="privacy-list" style="margin-top: 0.75rem; padding-left: 1.5rem; line-height: 1.8;">
+            <li><strong>Felhasználónév és e-mail cím:</strong> A regisztrációhoz, belépéshez és a ranglistán való megjelenítéshez kell.</li>
+            <li><strong>Jelszó (bcrypt hash):</strong> A jelszavak nem sima szövegként, hanem sózott bcrypt hashként kerülnek az adatbázisba.</li>
+            <li><strong>Közösségi jelentések:</strong> A járatokra beküldött jelzések időbélyeggel tárolódnak a pontszámításhoz.</li>
+            <li><strong>Chatbot kérdések:</strong> A beírt kérdések a Google Gemini API-hoz kerülnek továbbításra feldolgozásra, felhasználói azonosítók nélkül.</li>
+        </ul>
+    </div>
+
+    <div class="privacy-card card" style="padding: 2rem; border-radius: 16px;">
+        <h3>3. Felhasználói jogok</h3>
+        <p style="margin-top: 0.5rem;">Bejelentkezve bármikor módosíthatod a jelszavadat a Profilom oldalon, fióktörlést pedig az adminisztrátoron keresztül lehet kérni.</p>
+    </div>
+</div>
+
+<%- include('partials/footer') %>

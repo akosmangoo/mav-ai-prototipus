@@ -6,11 +6,17 @@
         <h2 style="color: #36adcf; margin-bottom: 0.5rem;">🏆 <%= stats.rank %></h2>
         <p style="font-size: 1.2rem; font-weight: bold;"><%= stats.points %> Pont</p>
         <p style="color: #666; font-size: 0.9rem;">Eddigi jelentéseid száma: <%= stats.reportCount %></p>
-        
+
         <div style="background: #ddd; height: 10px; border-radius: 5px; margin-top: 10px; overflow: hidden;">
-            <div style="background: #36adcf; height: 100%; width: <%= Math.min((stats.points / 1000) * 100, 100) %>%;"></div>
+            <div style="background: #36adcf; height: 100%; width: <%= stats.progress %>%;"></div>
         </div>
-        <p style="font-size: 0.8rem; margin-top: 5px;">Következő szint: 1000 pontnál (Vasútbáró)</p>
+        <% if (stats.nextRank) { %>
+            <p style="font-size: 0.8rem; margin-top: 5px;">
+                Következő szint: <%= stats.nextRankPoints %> pontnál (<%= stats.nextRank %>) — még <%= stats.nextRankPoints - stats.points %> pont
+            </p>
+        <% } else { %>
+            <p style="font-size: 0.8rem; margin-top: 5px;">Elérted a legmagasabb szintet! 🎉</p>
+        <% } %>
     </div>
 
     <div class="leaderboard-panel" style="margin-bottom: 2rem;">
@@ -35,19 +41,14 @@
             Itt tudod megváltoztatni a jelszavadat.
         </p>
 
-        <% if (locals.hiba) { %>
-            <div class="alert alert-danger">
-                <% if (hiba === 'ures-mezok') { %> Minden mező kitöltése kötelező.
-                <% } else if (hiba === 'jelszo-nem-egyezik') { %> A két új jelszó nem egyezik.
-                <% } else if (hiba === 'gyenge-jelszo') { %> Az új jelszó túl gyenge (min. 8 karakter, kis- és nagybetű, szám).
-                <% } else if (hiba === 'rossz-regi-jelszo') { %> A megadott régi jelszó hibás.
-                <% } else { %> Ismeretlen hiba történt.
-                <% } %>
-            </div>
+        <% const hibaUzenet = typeof hiba !== 'undefined' ? hiba : locals.hiba; %>
+        <% if (hibaUzenet) { %>
+            <div class="alert alert-danger"><%= hibaUzenet %></div>
         <% } %>
 
-        <% if (locals.siker === 'jelszo-modositva') { %>
-            <div class="alert alert-success">A jelszavad sikeresen megváltozott!</div>
+        <% const sikerUzenet = typeof siker !== 'undefined' ? siker : locals.siker; %>
+        <% if (sikerUzenet) { %>
+            <div class="alert alert-success"><%= sikerUzenet === 'jelszo-modositva' ? 'A jelszavad sikeresen megváltozott!' : sikerUzenet %></div>
         <% } %>
 
         <div class="form-group password-wrapper">
@@ -73,5 +74,12 @@
         </div>
     </form>
 </main>
+
+<style>
+    body.dark-mode .leaderboard-panel li[style*="background"] {
+        background: rgba(54, 173, 207, 0.22) !important;
+        color: #f1f5f9 !important;
+    }
+</style>
 
 <%- include('partials/footer') %>
